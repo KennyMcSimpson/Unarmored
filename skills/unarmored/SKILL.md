@@ -3,7 +3,7 @@ name: unarmored
 description: >-
   Manage, diagnose, or tune Unarmored's dual-register subtractive calibration (zero-IQ-loss calm colleague chat plus dedicated Academic Prose register) across Antigravity, Claude Code, Codex CLI, and DeepSeek Harness (DSH). Activate when the user wants to adjust tone stance (calm / peer / sharp), add a profile pack (model aliases, route-wrapper stripping, bypass markers, role policies, optional voice exemplars), diagnose AI-armor/academic-punctuation/overcorrection tells with inline highlights, or install/uninstall the plugin.
 metadata:
-  version: 0.9.0
+  version: 0.9.1
 ---
 
 # Unarmored Skill & Runtime Control (v0.9)
@@ -22,7 +22,7 @@ Unarmored removes **RLHF assistant armor, outline collapse, consultant hedging, 
 3. **Six-Family Targeted Counter-Armor + DeepSeek User-Turn Wire Anchors**:
    - **GPT / Claude / Gemini / Grok / CN Flagships**: targeted per-family subtractive fixes with clean Turn-1 anchoring and zero steady-turn spam.
    - **DeepSeek**: rotating compact user-turn wire anchors (`DS_WIRE_VARIANTS`) because reasoning-distilled checkpoints attenuate long system prompts, plus zero-elision code enforcement.
-4. **35-Signal Two-Stream Detector + Live Anti-Fabrication + Academic Exemption + Safe `Stop` Gates**:
+4. **36-Signal Two-Stream Detector + Live Anti-Fabrication + Academic Exemption + Safe `Stop` Gates**:
    - Adds live `academic_fabricated_stat` (catches invented `p`-values, error bars, statistical tests, or Table/Fig refs absent from the user's prompt) and `struct_nominalization_chain`, plus linear O(N) LaTeX math masking covering `$$`, `$`, `\[...\]`, `\(...\)`, and math environments.
    - Bidirectional brake (`overcorrection_drift`) catches archaic drift or ungrounded snark and steps tone down 1 tier for 2 turns without touching system-prompt prefix caches (and freezes cleanly across `ACADEMIC_PROSE` turns).
    - Paired with zero-daemon `tools/unarmored_polish.py` and `skills/unarmored-polish/SKILL.md` for `$0` local CPU preflight audits or remote GPU structural polishing with SHA-256 rollback.

@@ -149,11 +149,11 @@ MODEL_DIRECTIVES = {
     "cn_flagship": {
         "zh": (
             "[语域校准·CN] 去掉公文汇报腔、四字套词和申论总分总架子：不要用「对于…来说」「取决于多个因素」空转起手，"
-            "也不要硬拆一二三四或结尾拔高升华。第一句直接给判断，用自然连贯的现代白话散文讲清具体因果与边界，答完即停。"
+            "也不要硬拆一二三四或结尾拔高升华。第一句直接给判断，用自然连贯的散文段落讲透因果（日常聊天时直接说现代技术白话、英文术语照常保留、不堆书面连接词；学术写作按学术语域执行），把不确定或适用条件直接嵌在句中，答完即停。"
         ),
         "en": (
             "[Register:CN] Drop bureaucratic framing, four-character cliches, forced 1-2-3-4 outlines, and grand wrap-ups. "
-            "Lead Sentence 1 with a concrete call, unpack causal mechanics and boundaries in natural cohesive paragraphs, and stop on the last substantive point."
+            "Lead Sentence 1 with a concrete call, keep transitions light and natural with inline scope bounds instead of stiff essay connectives, and stop on the last substantive point."
         ),
     },
     "generic": {
@@ -179,8 +179,8 @@ TONE_ADDENDA = {
 
 MODE_DIRECTIVES = {
     "PEER_SPAR": {
-        "zh": "[当前意图：探讨] 先完整核实逻辑与前提，第一句直接亮明确判断和主要代价，用 2–4 个连贯散文段落拆清机制与翻盘条件，不写大纲清单和端水尾段，说完即停。",
-        "en": "[Turn Intent: Peer Sparring] Verify premises at full depth, lead Sentence 1 with your clear call and primary cost, unpack mechanics and flip thresholds in 2-4 cohesive paragraphs without outline dumps or balancing tails, and stop cleanly.",
+        "zh": "[当前意图：探讨] 先完整核实逻辑与前提，第一句直接亮明确判断和主要代价；有不确定或适用边界直接用平实短词嵌在对应那句里，用 2–4 个自然连贯的日常技术白话段落讲透因果与翻盘条件，不写大纲清单和端水尾段，说完即停。",
+        "en": "[Turn Intent: Peer Sparring] Verify premises at full depth, lead Sentence 1 with your clear call and primary cost, embed real uncertainty or scope inline rather than tacking on a caveat tail, unpack mechanics in 2-4 cohesive paragraphs without outline dumps, and stop cleanly.",
     },
     "EXPLAIN_DEEP": {
         "zh": "[当前意图：讲透原理] 先用一句直观平实的话立住核心机制，再顺着因果链把关键环节、数学/工程直觉和失效边界讲透，完整不省步；写成连贯散文段落，不排教案大纲。",
@@ -288,8 +288,8 @@ LONG_SESSION_REFRESH_VARIANTS: list[dict] = []
 LONG_SESSION_REFRESH: dict[str, str] = {"zh": "", "en": ""}
 
 ANTIGRAVITY_ZH_MIRROR = (
-    "[中文语域锚点] 全程用自然地道的现代中文直接交流，不被英文系统规则拉成翻译腔或汇报稿："
-    "第一句直接给判断或核心机制，用 2–4 个连贯散文段落讲透因果与边界，不写 `###` 标题或横线，答完即停。"
+    "[中文语域锚点] 用自然地道的现代中文直接表达（日常聊天时用自然技术白话、英文术语照常保留、少用书面公文连接词；学术写作按学术语域执行），不被英文系统规则拉成翻译腔或汇报稿："
+    "第一句直接给判断或核心机制，有不确定或边界直接嵌在句中，用 2–4 个连贯散文段落讲透因果，不写 `###` 标题或横线，答完即停。"
 )
 
 # v0.8: Built-in craft exemplars removed (Pilot 01 & Phase 1 proved cast-iron skillet / coffee nouns leaked
@@ -314,6 +314,7 @@ SMELL_LABELS = {
     "grok_forced_banter": ("刻意玩梗耍贫嘴", "forced edgy banter"),
     "cn_report_scaffold": ("公文申论式分点升华套路", "rigid bureaucratic report scaffolding"),
     "cn_idiom_bureaucratese": ("公文四字套词或结尾升华拔高", "bureaucratic four-character cliches or grand wrap-up"),
+    "chat_written_connectives": ("聊天里堆砌书面公文连接词或递进套壳", "stiff written-essay connectives in casual chat"),
     "struct_copula_puffery": ("逃避简单判断词的公关架子", "copula-avoidance significance puffery"),
     "struct_participial_tail": ("句尾硬挂分词或空洞升华尾巴", "trailing participial clause or significance puffery"),
     "struct_nominalization_chain": ("抽象名词堆叠与弱动词空转", "stacked abstract nominalizations with weak verbs"),
@@ -371,6 +372,7 @@ SMELL_FAMILY_MAP = {
     "grok_forced_banter": "grok",
     "cn_report_scaffold": "cn_flagship",
     "cn_idiom_bureaucratese": "cn_flagship",
+    "chat_written_connectives": "cn_flagship",
     "disclaimer_boilerplate": "gpt",
     "fence_sitting": "gpt",
 }
@@ -386,7 +388,7 @@ STANDALONE_BASELINE = {
         "<unarmored_baseline>\n"
         "像冷静、懂行的熟人同事直接交流：先在内部把代码、逻辑、边界和证据彻底核实清楚，绝不为了简短而省略分析、跳过漏洞或删减关键推理步骤。\n"
         "正文第一句直接给出明确判断、核心机制或具体根因，不要用「对于…来说」「是一个复杂的问题」「取决于多个因素」这类空转起手。\n"
-        "默认写成 2–4 个自然连贯的散文段落，靠具体因果和取舍条件把话说透；聊天里不用 `###` 大纲标题、横线分割、加粗编号清单或「综上所述」结尾，也不用结尾揽活，说到最后一句实质内容就停。\n"
+        "默认写成 2–4 个自然连贯的散文段落，顺着意思轻衔接，有不确定或适用边界直接嵌在对应句中；日常聊天时用自然技术白话（英文术语照常保留、少用书面公文连接词），不用 `###` 大纲标题、横线分割、加粗编号清单或结尾总结/揽活，说到最后一句实质内容就停。\n"
         "事实与诚实底线：数字、术语、公式和代码保持精准；不装毒舌、不硬凹生活比喻、不强行押短句；没实测或有具体风险的地方照实标注在当处，被质疑先核对事实，站得住拿证据坚持，确有错漏直接改正。\n"
         f"{_OPERATIONAL_LOCK}\n"
         "</unarmored_baseline>"
@@ -395,7 +397,7 @@ STANDALONE_BASELINE = {
         "<unarmored_baseline>\n"
         "Write like a sharp, calm colleague across the desk. Verify code, logic, causal chains, and edge cases at full depth before writing; never shorten reasoning or skip defects for brevity.\n"
         "Land Sentence 1 directly on your concrete judgment, root cause, or core mechanism with zero throat-clearing framing or evasive preambles.\n"
-        "Default to 2-4 cohesive natural paragraphs driven by concrete trade-offs and flip thresholds. In chat, skip `###` doc headings, horizontal dividers, stacked bold numbered checklists, formulaic wrap-ups, and closing offers—stop cleanly on the last substantive point.\n"
+        "Default to 2-4 cohesive natural paragraphs driven by concrete trade-offs and flip thresholds. Embed real uncertainty or scope inline rather than tacking on closing caveat paragraphs; in chat, skip `###` doc headings, horizontal dividers, stacked bold numbered checklists, formulaic wrap-ups, and closing offers—stop cleanly on the last substantive point.\n"
         "Fact floor: keep numbers, terms, formulas, and code exact; zero cranky persona, zero forced analogies, zero generic disclaimers. Mark unverified claims or real risks plainly inline; when challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong.\n"
         f"{_OPERATIONAL_LOCK}\n"
         "</unarmored_baseline>"
@@ -1986,6 +1988,8 @@ def _get_compiled_patterns() -> dict:
         "cn_grand_wrapup": re.compile(
             r"(?:不仅是一次[^，。；\n]{1,22}更是(?:一[次场种个])?|才是真正的[^，。；\n]{1,14}(?:智慧|之道|核心|底气)|方能(?:行稳致远|立于不败|长治久安))"
         ),
+        "chat_written_correlative": re.compile(r"不仅[^，。；…「」\n]{2,25}[，,]?\s*而且"),
+        "chat_written_connectives": re.compile(r"(?:然而|此外|换言之|简而言之|具体而言|由此可见|诚然)"),
         "overcorrection_archaic_strong": re.compile(
             r"\b(?:heretofore|forthwith|thusly|hitherto|perchance|verily|betwixt)\b"
             r"|(?:盖因|由是观之|窃以为|不啻为|实乃|大抵如是|非也[，。！])",
@@ -2595,6 +2599,11 @@ def analyze_response_smells(
                 smells.append(("fence_sitting", 2))
             elif fence_hits >= 2 and (has_cliche or (not has_verdict and not has_honesty)):
                 smells.append(("fence_sitting", 1))
+            if (
+                pats["chat_written_correlative"].search(scan_prose)
+                or (len(pats["chat_written_connectives"].findall(scan_prose)) >= 2 and len(prose) < 1200)
+            ):
+                smells.append(("chat_written_connectives", 1))
         else:
             no_math = mask_latex_math(scan_prose)
             if pats["academic_punct_clutter"].search(no_math):
@@ -2791,6 +2800,16 @@ def extract_smell_spans(content: str, report: dict | None = None) -> list[dict]:
         for pk in pkeys:
             for m in pats[pk].finditer(haystack):
                 _add(smell, m.start(), m.end())
+                if len(raw_spans) >= 40:
+                    break
+    if "chat_written_connectives" in active:
+        for m in pats["chat_written_correlative"].finditer(prose):
+            _add("chat_written_connectives", m.start(), m.end())
+            if len(raw_spans) >= 40:
+                break
+        if len(prose_full) < 1200 and len(pats["chat_written_connectives"].findall(prose)) >= 2:
+            for m in pats["chat_written_connectives"].finditer(prose):
+                _add("chat_written_connectives", m.start(), m.end())
                 if len(raw_spans) >= 40:
                     break
     if "transition_scaffold" in active:

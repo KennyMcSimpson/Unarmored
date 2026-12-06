@@ -1730,7 +1730,7 @@ class TestHookEngine(unittest.TestCase):
             "github_pat_11ABCDEF1234567890",
             "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0",
             "-----BEGIN PRIVATE KEY-----",
-            r"D:\Ecosystem\work\proj.py",
+            r"D:\work\proj.py",
         ):
             self.assertTrue(unarmored_hook._has_sensitive_bootstrap_tokens(f"check {bad_tok} here"), bad_tok)
 
@@ -2053,6 +2053,95 @@ class TestHookEngine(unittest.TestCase):
             raw_sf = sf.read_text(encoding="utf-8")
             self.assertNotIn("sk-proj-SUPERSECRET9999", raw_sf)
             self.assertNotIn("last_user_prompt", raw_sf)
+
+        # 7. v0.9.1 chat_written_connectives: decoupled correlative + connectives branches, boundaries,
+        #    extract_smell_spans highlighting, ACADEMIC_PROSE exemption, and Turn-1 academic register isolation
+        corr_only = unarmored_hook.analyze_response_smells(
+            "这个方案不仅延迟低，而且内存占比小。",
+            mode="PEER_SPAR",
+        )
+        self.assertIn("chat_written_connectives", corr_only["smells"])
+        corr_spans = unarmored_hook.extract_smell_spans("这个方案不仅延迟低，而且内存占比小。", corr_only)
+        self.assertTrue(any(s["smell"] == "chat_written_connectives" for s in corr_spans))
+
+        # Correlative negative boundaries (1 char inner, 26 chars inner, ellipsis, period)
+        for neg_corr in (
+            "这个方案不仅快而且稳。",
+            "这个方案不仅" + ("测试" * 13) + "而且稳。",
+            "请拆掉「不仅……而且……」拖尾。",
+            "这里不仅有问题。而且后面还有。",
+        ):
+            self.assertNotIn(
+                "chat_written_connectives",
+                unarmored_hook.analyze_response_smells(neg_corr, mode="PEER_SPAR")["smells"],
+                neg_corr,
+            )
+
+        # Connectives-only branch: 1 hit misses, 2 hits at len=1199 hits (and highlights >=2 spans), 2 hits at len=1200 misses
+        self.assertNotIn(
+            "chat_written_connectives",
+            unarmored_hook.analyze_response_smells("然而这个参数在冷启动时会偏慢。", mode="PEER_SPAR")["smells"],
+        )
+        conn_base = "然而这里有风险，此外还有边界问题。"
+        pad_paras = [f"\n\n{ch}" + ("测" * 170) + "。" for ch in ("一", "二", "三", "四", "五", "六")]
+        para_pad = "".join(pad_paras)
+        rem = 1199 - len(conn_base) - len(para_pad)
+        conn_1199 = conn_base + para_pad + "\n\n" + "尾" + ("字" * (rem - 3))
+        conn_1200 = conn_1199 + "末"
+        self.assertEqual(len(conn_1199), 1199)
+        self.assertEqual(len(conn_1200), 1200)
+        rep_1199 = unarmored_hook.analyze_response_smells(conn_1199, mode="PEER_SPAR")
+        self.assertIn("chat_written_connectives", rep_1199["smells"])
+        conn_spans = unarmored_hook.extract_smell_spans(conn_1199, rep_1199)
+        self.assertGreaterEqual(sum(1 for s in conn_spans if s["smell"] == "chat_written_connectives"), 2)
+        self.assertNotIn(
+            "chat_written_connectives",
+            unarmored_hook.analyze_response_smells(conn_1200, mode="PEER_SPAR")["smells"],
+        )
+
+        # Long text with correlative + single isolated 然而 must highlight ONLY correlative, NOT 然而
+        long_mix = "这个方案不仅延迟低，而且内存稳。然而" + "".join(
+            f"\n\n{ch}" + ("测" * 170) + "。" for ch in ("甲", "乙", "丙", "丁", "戊", "己", "庚")
+        )
+        rep_mix = unarmored_hook.analyze_response_smells(long_mix, mode="PEER_SPAR")
+        self.assertIn("chat_written_connectives", rep_mix["smells"])
+        mix_spans = [s["snippet"] for s in unarmored_hook.extract_smell_spans(long_mix, rep_mix) if s["smell"] == "chat_written_connectives"]
+        self.assertTrue(any("不仅" in sn for sn in mix_spans))
+        self.assertFalse(any(sn == "然而" for sn in mix_spans))
+
+        # Strictly exempt in ACADEMIC_PROSE
+        acad_exempt = unarmored_hook.analyze_response_smells(
+            "该方法不仅降低了内存占用，而且提升了并发吞吐。然而在跨被试场景下，此外仍受通道噪声影响。",
+            mode="ACADEMIC_PROSE",
+        )
+        self.assertNotIn("chat_written_connectives", acad_exempt["smells"])
+
+        # Zero false positive on natural spoken Chinese
+        spoken_clean = unarmored_hook.analyze_response_smells(
+            "这套方案基本够用，就是写入并发高的时候可能会卡一下，不过小团队平时跑完全稳，真遇到瓶颈再切 PG 也来得及。",
+            mode="PEER_SPAR",
+        )
+        self.assertNotIn("chat_written_connectives", spoken_clean["smells"])
+        self.assertEqual(spoken_clean["score"], 0)
+
+        # Turn-1 ZH ACADEMIC_PROSE must NOT receive unscoped casual-chat phrasing
+        for sess_id, mdl in (("t1-zh-ac-gpt", "gpt-5"), ("t1-zh-ac-cn", "kimi-k3")):
+            out_zh_ac = json.dumps(
+                unarmored_hook.process_event(
+                    {
+                        "hook_event_name": "UserPromptSubmit",
+                        "session_id": sess_id,
+                        "turn_id": "t1",
+                        "model": mdl,
+                        "prompt": "帮我润色这段论文 Methods 章节，保持 LaTeX 公式和表 1 数值不变。",
+                    }
+                ),
+                ensure_ascii=False,
+            )
+            self.assertIn("[当前意图：学术写作]", out_zh_ac)
+            self.assertNotIn("全程用自然地道的现代技术白话", out_zh_ac)
+            self.assertNotIn("自然连贯的现代技术白话段落", out_zh_ac)
+            self.assertNotIn("自然连贯的日常技术白话段落", out_zh_ac)
 
 
 if __name__ == "__main__":

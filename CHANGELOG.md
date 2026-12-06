@@ -2,6 +2,12 @@
 
 All notable changes to **Unarmored** are documented in this file.
 
+## [0.9.1] - 2026-12-06
+
+### Changed — Chat-Register Naturalness Calibration (Strictly Isolated from `ACADEMIC_PROSE`)
+- **Conversational register tuning (chat modes only)**: refined `STANDALONE_BASELINE`, `PEER_SPAR`, `cn_flagship`, and `ANTIGRAVITY_ZH_MIRROR` based on empirical human conversational corpus analysis—embedding real uncertainty and scope bounds inline instead of tacking on closing caveat paragraphs, favoring light natural transitions and native technical terminology over stiff written-essay connectives, while keeping `ACADEMIC_PROSE` completely isolated and untouched.
+- **36-signal two-stream detector (`+1` strict `O(N)` chat-only signal)**: added `chat_written_connectives` (weight `1`, strictly active outside `ACADEMIC_PROSE`) catching stiff Chinese essay correlatives and dense written-essay connectives in short conversational replies, verified at 0.0% false positives across real human conversational turns.
+
 ## [0.9.0] - 2026-12-06
 
 ### Added — Empirical Structural Academic Calibration & Zero-Daemon Polishing CLI

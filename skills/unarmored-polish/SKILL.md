@@ -8,7 +8,7 @@ description: >-
   a .tex paper, .md draft, rebuttal, or clipboard paragraph without risking LaTeX or
   numeric corruption.
 metadata:
-  version: 0.9.0
+  version: 0.9.1
 ---
 
 # Unarmored Polish — Zero-Daemon Academic & Prose Structural Polisher

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v0.9.0-38bdf8?style=flat" alt="Version v0.9.0" />
+  <img src="https://img.shields.io/badge/Version-v0.9.1-38bdf8?style=flat" alt="Version v0.9.1" />
   <img src="https://img.shields.io/badge/Python-3.10%2B%20stdlib--only-0f172a?logo=python&logoColor=38bdf8" alt="Python 3.10+ stdlib-only" />
   <img src="https://img.shields.io/badge/Hosts-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20DSH-1e293b" alt="Supported Hosts" />
   <img src="https://img.shields.io/badge/License-Apache--2.0-334155" alt="Apache-2.0 License" />
@@ -38,7 +38,7 @@ Unarmored does not replace host tool prompts, does not install theatrical cranky
 | **Brevity & persona gimmicks cut reasoning depth** | Leaves outline collapse intact | Drops `<think>` length & bug recall; leaks few-shot nouns | **Zero-IQ-loss `[Reasoning & Prose Lock]`**: zero built-in craft exemplars, zero `4-10 char` rules |
 | **Chat rules ruin academic papers & LaTeX** | Generic prose leaks em-dashes & parens | Turns papers into casual blogger rants | **Structural `ACADEMIC_PROSE` + Chat->Academic Reset**: LaTeX/number verbatim lock, anti-fabrication guard, active-verb rhythm, zero em-dashes/semicolons/asides |
 | **Steady Turn 2+ nagging creates new templates** | Silent Turn 2+ drifts back | Repeating anchors induce robotic openings | **Turn-1 calm wire anchor + DeepSeek-only rotating wire**; zero Turn 2+ steady-chat micro-anchor spam |
-| **Overcorrection into archaisms or empty snark** | One-way pressure with no brake | Drops facts for attitude | **35-signal detector + bidirectional `overcorrection_drift` brake** with cross-register academic freeze |
+| **Overcorrection into archaisms or empty snark** | One-way pressure with no brake | Drops facts for attitude | **36-signal detector + bidirectional `overcorrection_drift` brake** with cross-register academic freeze |
 | **Self-judging regex Goodhart overfitting** | Optimizes only for its own rules | No blinded validation | **`eval/judge.py` cross-family AB/BA blind judge** + **`eval/report.py` offline HTML diff viewer** |
 
 ---
@@ -50,7 +50,7 @@ flowchart LR
     A["Host SessionStart"] --> B["System Channel (Cache-Stable)\nZero-IQ-Loss Baseline + Family Directive + 3-Tier Tone"]
     C["User Turn\n(UserPromptSubmit / PreInvocation)"] --> D["Intent Router\n7 Modes (incl. ACADEMIC_PROSE + Reset) + Challenge + Sticky Bypass"]
     D --> E["Wire Channel (Ephemeral)\nChat: Turn-1 Anchor (+ DeepSeek Wire)\nAcademic: Structural Evidence/LaTeX/Punctuation Lock"]
-    F["Prior Assistant Turn\n(Transcript Tail)"] --> G["35-Signal Two-Stream Scanner\nProse vs Code · Fabricated Stats · Nominalization Chains"]
+    F["Prior Assistant Turn\n(Transcript Tail)"] --> G["36-Signal Two-Stream Scanner\nProse vs Code · Chat Connectives · Fabricated Stats"]
     G -->|Relapse Score >= 2| H["Severity-Ranked Relapse Fix\n(Chat Fix or Academic Register Fix)"]
     G -->|Overcorrection Drift| K["Bidirectional Brake\n[Overcorrection Brake] + 2-Turn Tone Step-Down (Chat Only)"]
     I["Host Stop Event"] --> J["Safe Stop Gate\nTool-Code Completeness + Read-Only Plan Catch"]
@@ -145,7 +145,7 @@ User or team overlays (`model_aliases`, `model_strip_patterns`, sticky `bypass` 
 
 ```bash
 python -m unittest discover -s tests -v                  # Full test suite (O(N) ReDoS, blind judge/report, Windows multi-shell)
-python scripts/build_release.py                         # Validates manifests/OpSec & builds deterministic dist/unarmored-v0.9.0.zip
+python scripts/build_release.py                         # Validates manifests/OpSec & builds deterministic dist/unarmored-v0.9.1.zip
 python scripts/build_release.py --export-tree ../export # Exports a clean git-ready public source tree
 ```
 

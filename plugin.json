@@ -1,8 +1,8 @@
 {
   "name": "unarmored",
   "displayName": "Unarmored",
-  "version": "0.9.0",
-  "description": "Dual-register subtractive calibration for Coding Agents: zero-IQ-loss calm colleague chat, dedicated Academic Prose register (structural anti-slop, LaTeX/number verbatim lock, live anti-fabrication guard), 35-signal smell detection, and zero-daemon academic polish CLI.",
+  "version": "0.9.1",
+  "description": "Dual-register subtractive calibration for Coding Agents: zero-IQ-loss calm colleague chat, dedicated Academic Prose register (structural anti-slop, LaTeX/number verbatim lock, live anti-fabrication guard), 36-signal smell detection, and zero-daemon academic polish CLI.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Switch to the calm tone stance and inspect the current Unarmored calibration status",

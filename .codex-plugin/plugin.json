@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "unarmored",
-  "version": "0.9.0",
-  "description": "Dual-register subtractive calibration (zero-IQ-loss calm peer chat + dedicated Academic Prose register with live anti-fabrication guard), 35-signal smell detection, and zero-daemon polish CLI.",
+  "version": "0.9.1",
+  "description": "Dual-register subtractive calibration (zero-IQ-loss calm peer chat + dedicated Academic Prose register with live anti-fabrication guard), 36-signal smell detection, and zero-daemon polish CLI.",
   "license": "Apache-2.0",
   "extensions": {
     "com.openai": {
