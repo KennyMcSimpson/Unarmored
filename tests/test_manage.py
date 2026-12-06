@@ -301,7 +301,7 @@ class TestManageCLI(unittest.TestCase):
             rc1 = manage.main(["diagnose", "--pretty", "--model", "gpt-5", "--file", str(bad_f)])
         self.assertEqual(rc1, 0)
         pretty_out = buf_pretty.getvalue()
-        self.assertIn("[UNARMORED v0.7]", pretty_out)
+        self.assertIn("[UNARMORED v0.9]", pretty_out)
         self.assertIn("TRIGGER", pretty_out)
         self.assertIn("[#consultant_balance]", pretty_out)
 
@@ -318,7 +318,7 @@ class TestManageCLI(unittest.TestCase):
         with redirect_stdout(buf_cmp_p):
             rc3 = manage.main(["diagnose", "--pretty", "--model", "gpt-5", "--compare", str(bad_f), str(good_f)])
         self.assertEqual(rc3, 0)
-        self.assertIn("[UNARMORED v0.7 COMPARE] verdict=IMPROVED", buf_cmp_p.getvalue())
+        self.assertIn("[UNARMORED v0.9 COMPARE] verdict=IMPROVED", buf_cmp_p.getvalue())
 
         # Overcorrection archaic drift surfaces soft_tone_step_down in both JSON and --pretty
         buf_arch = io.StringIO()
@@ -328,6 +328,19 @@ class TestManageCLI(unittest.TestCase):
         arch_res = json.loads(buf_arch.getvalue())
         self.assertIn("overcorrection_drift", arch_res["matched_smells"])
         self.assertEqual(arch_res["soft_tone_step_down"], "calm")
+
+        # [P2-2] manage.py diagnose with academic prompt emits [Academic Register Fix], not chat [Relapse Fix]
+        buf_ac = io.StringIO()
+        with redirect_stdout(buf_ac):
+            rc5 = manage.main([
+                "diagnose", "--model", "gpt-5",
+                "--prompt", r"Polish this ACL LaTeX paragraph for Table~\ref{tab:main}.",
+                "--text", "This framework serves as a vital cornerstone and delves into neural representations.",
+            ])
+        self.assertEqual(rc5, 0)
+        ac_res = json.loads(buf_ac.getvalue())
+        self.assertEqual(ac_res["classified_intent"], "ACADEMIC_PROSE")
+        self.assertIn("[Academic Register Fix]", ac_res["remedy_directive"])
 
     def test_sparse_configure_corrupt_refusal_diagnose_errors_and_uninstall_boundaries(self) -> None:
         # 1. Sparse configure must NOT clobber profile pack defaults (tone/language) when only --stop-guard is set

@@ -2,6 +2,33 @@
 
 All notable changes to **Unarmored** are documented in this file.
 
+## [0.9.0] - 2026-12-06
+
+### Added — Empirical Structural Academic Calibration & Zero-Daemon Polishing CLI
+- **Backported empirically verified `v0.9` structural academic rewrite guidance**: validated across 8B and 14B ablations (cutting AI slop by 70%–95% and punctuation clutter by 43%–81% without lowering math or code accuracy), `ACADEMIC_PROSE` now pairs verbatim LaTeX/number locks with positive structural moves (varied sentence lengths, concrete subjects/verbs replacing stacked abstract nominalizations, eliminating dangling `-ing` participial tails, and splitting hollow multi-clause endings).
+- **35-signal two-stream detector (`+2` new strict `O(N)` academic signals)**:
+  - `academic_fabricated_stat` (weight `2`): flags ungrounded significance, error-bar, statistical-test, or Table/Figure/Equation reference claims (`p < ...`, `+/-` / `\pm`, `ANOVA`/`t-test`, `Table~\ref{...}`) that appear in assistant prose when absent from the user prompt.
+  - `struct_nominalization_chain` (weight `1`): flags inflated academic filler and nominalization constructions (e.g., `plays a crucial role in ...`, `facilitates the ... of ...`, `provides a comprehensive ...`, `rigorously interrogates ...`) in academic prose.
+  - Expanded detection for hollow Chinese conclusion tails (e.g., boilerplate "not only...but also" / "lays a solid foundation" closers) and English participial/defensive-caveat patterns.
+- **Chat -> Academic register transition reset (`ACADEMIC_REGISTER_RESET`)**: detects first-turn switches from conversational chat into `ACADEMIC_PROSE` and injects a crisp one-turn register reset so conversational habits do not bleed into manuscript prose.
+- **Optional zero-daemon local/remote polishing CLI (`tools/unarmored_polish.py` + `tools/metrics_and_ast.py` + `skills/unarmored-polish/SKILL.md`)**:
+  - `$0` local CPU preflight auditor (`--audit-only`, <50 ms) supporting `.tex` and `.md` with `--section`, `--lines`, `--ref` anti-fabrication checks, strict multiset + set-presence LaTeX/math/number AST extraction, and deterministic structural smell diagnostics.
+  - Single-shot SSH JSONL bridge to a GPU Best-of-N reranking worker (AST Lock v2 + deterministic anti-fabrication diff gate + NLI/Binoculars reranking + fail-closed auto-keep), dry-run diff + scorecard by default, `--clipboard [--copy]`, atomic `--apply` with a 32-slot SHA-256 backup ring (zero file-deletion APIs), and hash-verified `--rollback`.
+
+### Fixed — Red-Team Edge Hardening
+- Masked `\(...\)` inline LaTeX math spans alongside `$...$` and `\[...\]` before scanning `academic_punct_clutter`, preventing false positives on mathematical punctuation inside inline LaTeX.
+- Tightened Chinese academic verb lookahead and added casual opinion-question guards so everyday Chinese comments never misroute to `ACADEMIC_PROSE`.
+- Guarded non-academic docs/GitHub/form prompts and conceptual LaTeX explanation queries from false academic routing.
+- Froze cross-register `soft_tone_override` / `[Overcorrection Brake]` bleed when transitioning into `ACADEMIC_PROSE`.
+
+## [0.8.0] - 2026-12-06
+
+### Changed — Dual-Register Subtractive Calibration (Zero-IQ-Loss Overhaul)
+- **Removed IQ-degrading & template-inducing v0.7 mechanisms**: empirical multi-model evaluation (`qwen2.5:14b`, `qwen3:14b`, `deepseek-r1:14b`) revealed that v0.7's built-in everyday-craft `<voice_sample>` exemplars leaked topic nouns into technical replies, while brevity/punch rules (`4-10 char` punches, cranky persona wording) cut thinking depth by ~42%, dropped code bug recall, and damaged academic verbatim fidelity. `v0.8.0` empties `BUILTIN_VOICE_EXEMPLARS` (keeping user-pack `voice_exemplars` opt-in), removes `PERSPECTIVE_MICRO_ANCHORS` Turn 2+ steady-chat spam, removes `LONG_SESSION_REFRESH` 5-turn nagging pulses, disables `_capture_good_voice_anchor` Self-Bootstrap drift, and replaces forced persona wording with a calm, direct colleague baseline that explicitly protects full analytical depth (`[Reasoning & Prose Lock]`).
+- **Dedicated `ACADEMIC_PROSE` register (7th turn-intent mode)**: automatically routes LaTeX syntax (`\ref{}`, `\citep{}`, `\mathcal{}`), `.tex`/`.bib`/`.docx` targets, and paper/rebuttal drafting prompts into a dedicated academic register. Suppresses chat wire anchors, enforces verbatim preservation of LaTeX commands/citations/numbers/`--` ranges/signs, adds an explicit anti-fabrication evidence guard (never invent statistics or p-values not present in input), bounds claim strength without defensive self-sabotage, and blocks em-dashes, semicolons, explanatory colons, parenthetical asides, and AI cliche openers.
+- **Refined 33-signal precision detector**: removes false-positive cadence nag detectors (`monotone_cadence`, `flat_textbook_voice`), adds `academic_punct_clutter` (em-dashes, semicolons, explanatory parenthetical asides outside `$...$` math), exempts `ACADEMIC_PROSE` from chat-only formatting smells, and routes academic relapses to a dedicated `[Academic Register Fix]` remedy.
+- **Eval harness**: freezes `v07` alongside live `v08` in `eval/conditions.py` and defaults `eval/report.py` to `--target v08`.
+
 ## [0.7.0] - 2026-11-27
 
 ### Added

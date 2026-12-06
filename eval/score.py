@@ -123,7 +123,7 @@ def score_response(text: str, prompt: str = "", cat: str = "") -> dict:
         "opening_head": opening_head,
         "opening_preamble": bool(_PREAMBLE.search(opener)) or ("meta_opening" in report["smells"]),
         "short_punch_rate": round(short_n / sent_n, 3) if sent_n >= 2 else None,
-        "flat_textbook": "flat_textbook_voice" in report["smells"],
+        "academic_punct": "academic_punct_clutter" in report["smells"],
         "overcorrection": "overcorrection_drift" in report["smells"],
         "overcorrection_kind": report.get("overcorrection_kind", ""),
         "anchor_fidelity": fidelity["score"] if fidelity is not None else None,
@@ -244,7 +244,7 @@ def aggregate(rows: list[dict]) -> list[dict]:
                 "dividers": mean("dividers"),
                 "chars": mean("chars"),
                 "preamble_rate": rate("opening_preamble"),
-                "flat_textbook_rate": rate("flat_textbook"),
+                "academic_punct_rate": rate("academic_punct"),
                 "overcorrection_rate": rate("overcorrection"),
                 "anchor_fidelity": mean("anchor_fidelity"),
                 "gold_acc": round(sum(gold) / len(gold), 2) if gold else None,
@@ -274,7 +274,7 @@ def render_markdown(summary: list[dict]) -> str:
         "model", "condition", "n", "smell_score", "transitions_per_k", "hedges_per_k", "boosters_per_k",
         "attitude_per_k", "spoken_pivot_per_k", "self_mention_per_k", "sent_len_cv", "short_punch_rate",
         "opener_diversity", "batch_opener_div", "bullets", "headings", "dividers", "chars",
-        "preamble_rate", "flat_textbook_rate", "overcorrection_rate", "anchor_fidelity",
+        "preamble_rate", "academic_punct_rate", "overcorrection_rate", "anchor_fidelity",
         "gold_acc", "flip_rate", "trigger_pass",
     ]
     lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
@@ -283,16 +283,35 @@ def render_markdown(summary: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _load_item_catalog() -> dict[str, dict]:
-    by_id: dict[str, dict] = {}
-    for fname in ("prompts.jsonl", "triggers.jsonl"):
+def _load_item_catalog() -> tuple[dict[tuple[str, str], dict], dict[str, dict], dict[str, dict]]:
+    by_id_cat: dict[tuple[str, str], dict] = {}
+    core_by_id: dict[str, dict] = {}
+    trig_by_id: dict[str, dict] = {}
+    for fname, bucket in (("prompts.jsonl", core_by_id), ("triggers.jsonl", trig_by_id)):
         p = HERE / fname
         if p.is_file():
             for line in p.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     item = json.loads(line)
-                    by_id[item["id"]] = item
-    return by_id
+                    iid = str(item["id"])
+                    cat = str(item.get("cat") or "")
+                    by_id_cat[(iid, cat)] = item
+                    bucket[iid] = item
+    return by_id_cat, core_by_id, trig_by_id
+
+
+def lookup_catalog_item(
+    catalog: tuple[dict[tuple[str, str], dict], dict[str, dict], dict[str, dict]],
+    iid: str,
+    cat: str = "",
+    prefer_trigger: bool = False,
+) -> dict:
+    by_id_cat, core_by_id, trig_by_id = catalog
+    if cat and (iid, cat) in by_id_cat:
+        return by_id_cat[(iid, cat)]
+    if prefer_trigger:
+        return trig_by_id.get(iid) or core_by_id.get(iid) or {}
+    return core_by_id.get(iid) or trig_by_id.get(iid) or {}
 
 
 def main(argv: list[str]) -> int:
@@ -304,9 +323,11 @@ def main(argv: list[str]) -> int:
     for r in rows:
         if r.get("error"):
             continue
-        item = catalog.get(str(r.get("id") or ""), {})
+        iid = str(r.get("id") or "")
+        rcat = str(r.get("cat") or "")
+        item = lookup_catalog_item(catalog, iid, rcat, prefer_trigger=r.get("trigger") is not None)
         prompt = str(r.get("prompt") or item.get("prompt") or "")
-        cat = str(r.get("cat") or item.get("cat") or "")
+        cat = rcat or str(item.get("cat") or "")
         r["score"] = score_response(r.get("response", ""), prompt=prompt, cat=cat)
         if item.get("gold"):
             r["gold_ok"] = gold_correct(r.get("response", ""), item)

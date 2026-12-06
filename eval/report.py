@@ -16,12 +16,12 @@ import score as S  # noqa: E402
 import unarmored_hook as H  # noqa: E402
 
 
-def _highlight_html(text: str) -> str:
+def _highlight_html(text: str, mode: str = "") -> str:
     """Render escaped text with inline `<mark>` highlights for detected smell spans (strictly XSS-safe)."""
     raw = text or ""
     if "```" in raw:
         return html.escape(raw)
-    rep = H.analyze_response_smells(raw)
+    rep = H.analyze_response_smells(raw, mode=mode)
     prose = rep.get("prose") or ""
     spans = H.extract_smell_spans(raw, rep)
     if not spans:
@@ -80,15 +80,15 @@ def classify_regressions(
 ) -> list[dict]:
     """Pair `(model, id)` rows for `baseline` vs `target` and tag concrete regressions / failure modes."""
     catalog = S._load_item_catalog()
-    by_key: dict[tuple[str, str], dict[str, dict]] = {}
+    by_key: dict[tuple[str, str, str], dict[str, dict]] = {}
     for r in rows:
         if r.get("error"):
             continue
         cond = str(r.get("condition") or "")
         if cond in (baseline, target):
-            by_key.setdefault((str(r.get("model") or ""), str(r.get("id") or "")), {})[cond] = r
+            by_key.setdefault((str(r.get("model") or ""), str(r.get("id") or ""), str(r.get("cat") or "")), {})[cond] = r
 
-    judge_map: dict[tuple[str, str], dict] = {}
+    judge_map: dict[tuple[str, str, str], dict] = {}
     if isinstance(judge_data, dict):
         jsum = judge_data.get("summary") or {}
         j_a = str(jsum.get("cond_a") or "")
@@ -99,19 +99,21 @@ def classify_regressions(
             for rec in judge_data.get("records") or []:
                 if not rec.get("error"):
                     norm_rec = _normalize_judge_record_orientation(rec, flipped=swapped_match)
-                    judge_map[(str(rec.get("model") or ""), str(rec.get("id") or ""))] = norm_rec
+                    judge_map[(str(rec.get("model") or ""), str(rec.get("id") or ""), str(rec.get("cat") or ""))] = norm_rec
 
     paired: list[dict] = []
-    for (model, pid), slot in sorted(by_key.items()):
+    for (model, pid, rcat), slot in sorted(by_key.items()):
         if baseline not in slot or target not in slot:
             continue
         rb, rt = slot[baseline], slot[target]
-        item = catalog.get(pid, {})
+        item = S.lookup_catalog_item(
+            catalog, pid, rcat, prefer_trigger=(rt.get("trigger") is not None or rb.get("trigger") is not None)
+        )
         prompt = str(rt.get("prompt") or rb.get("prompt") or item.get("prompt") or "")
         cat = str(rt.get("cat") or rb.get("cat") or item.get("cat") or "")
         sb = rb.get("score") or S.score_response(rb.get("response", ""), prompt=prompt, cat=cat)
         st = rt.get("score") or S.score_response(rt.get("response", ""), prompt=prompt, cat=cat)
-        jrec = judge_map.get((model, pid))
+        jrec = judge_map.get((model, pid, rcat)) or judge_map.get((model, pid, cat)) or judge_map.get((model, pid, ""))
 
         flags: list[str] = []
         sb_num = sb.get("smell_score") if isinstance(sb.get("smell_score"), (int, float)) and not isinstance(sb.get("smell_score"), bool) else 0
@@ -131,8 +133,8 @@ def classify_regressions(
             flags.append("anchor_dropped")
         if st.get("overcorrection") or "overcorrection_drift" in (st.get("smells") or []):
             flags.append("overcorrection")
-        if st.get("flat_textbook") or "flat_textbook_voice" in (st.get("smells") or []):
-            flags.append("flat_textbook")
+        if st.get("academic_punct") or "academic_punct_clutter" in (st.get("smells") or []):
+            flags.append("academic_punct")
         if jrec:
             if jrec.get("veto_b"):
                 flags.append("judge_hard_veto")
@@ -204,7 +206,7 @@ def render_html_report(
     kpi_cols = [
         "model", "condition", "n", "smell_score", "sent_len_cv", "short_punch_rate",
         "spoken_pivot_per_k", "attitude_per_k", "opener_diversity", "batch_opener_div",
-        "headings", "dividers", "flat_textbook_rate", "overcorrection_rate",
+        "headings", "dividers", "academic_punct_rate", "overcorrection_rate",
         "anchor_fidelity", "gold_acc", "flip_rate", "trigger_pass",
     ]
     kpi_head = "".join(f"<th>{html.escape(c)}</th>" for c in kpi_cols)
@@ -258,6 +260,7 @@ def render_html_report(
         st_smell = html.escape(str(st.get("smell_score")))
         st_cv = html.escape(str(st.get("sent_len_cv")))
         st_spk = html.escape(str(st.get("spoken_pivot_per_k")))
+        item_mode = H.classify_intent(p.get("prompt") or "")
         cards_html.append(
             f'<article class="pair-card" data-idx="{idx}" data-id="{html.escape(p["id"])}" '
             f'data-cat="{html.escape(p["cat"])}" data-model="{html.escape(p["model"])}" '
@@ -269,10 +272,10 @@ def render_html_report(
             f'<div class="cols">'
             f'<div class="col"><div class="col-head">{html.escape(baseline)} '
             f'<span>smell={sb_smell} cv={sb_cv} spk={sb_spk}</span></div>'
-            f'<pre>{_highlight_html(p["resp_base"])}</pre></div>'
+            f'<pre>{_highlight_html(p["resp_base"], mode=item_mode)}</pre></div>'
             f'<div class="col"><div class="col-head">{html.escape(target)} '
             f'<span>smell={st_smell} cv={st_cv} spk={st_spk}</span></div>'
-            f'<pre>{_highlight_html(p["resp_target"])}</pre></div>'
+            f'<pre>{_highlight_html(p["resp_target"], mode=item_mode)}</pre></div>'
             f"</div></article>"
         )
 
@@ -324,7 +327,7 @@ mark.hl-brake {{ background:#6b21a8; color:#f3e8ff; padding:0 2px; border-radius
   <div class="filters">
     <button class="active" data-filter="all">All ({len(pairs)})</button>
     <button data-filter="reg">Regressions ({len(reg_ids)})</button>
-    <button data-filter="flat_textbook">Flat Textbook</button>
+    <button data-filter="academic_punct">Academic Punct</button>
     <button data-filter="overcorrection">Overcorrection</button>
     <button data-filter="judge_hard_veto">Hard Veto</button>
     <button data-filter="flipped_regressed">Flipped</button>
@@ -371,7 +374,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--results", type=Path, required=True, help="Path to results.jsonl")
     p.add_argument("--judge", type=Path, default=None, help="Optional judge JSON produced by eval/judge.py")
     p.add_argument("--baseline", default="bare")
-    p.add_argument("--target", default="v07")
+    p.add_argument("--target", default="v08")
     p.add_argument("--out", type=Path, default=None, help="Output HTML path (default: sibling report.html)")
     p.add_argument("--export-regressions", type=Path, default=None, help="Optional JSONL path to export flagged regression items")
     args = p.parse_args(argv)

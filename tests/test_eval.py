@@ -139,22 +139,41 @@ class TestEvalHarness(unittest.TestCase):
         self.assertIn("[Operational Lock]", texts["v06"])
         self.assertIn("[Cadence Lock]", texts["v07"])
         self.assertIn('<voice_sample scope="cadence_only">', texts["v07"])
+        self.assertIn("[Reasoning & Prose Lock]", texts["v08"])
+        self.assertNotIn("<voice_sample", texts["v08"])
         self.assertIn("Reply in Chinese", texts["v04_en"])
         self.assertIn("WAIVE", texts["slots_raw"])
         self.assertEqual(len(set(texts.values())), len(texts))
 
         scaffolded_bare = C.build_system("bare", "gpt", "zh", agent_scaffold=True)
-        scaffolded_v07 = C.build_system("v07", "gpt", "zh", agent_scaffold=True)
+        scaffolded_v08 = C.build_system("v08", "gpt", "zh", agent_scaffold=True)
         self.assertGreater(len(scaffolded_bare), 5000)
-        self.assertGreater(len(scaffolded_v07), len(scaffolded_bare))
-        self.assertIn("<unarmored_baseline>", scaffolded_v07)
+        self.assertGreater(len(scaffolded_v08), len(scaffolded_bare))
+        self.assertIn("<unarmored_baseline>", scaffolded_v08)
         wire6 = C.build_user_wire("v06", "gpt", "zh", "十人以内的团队适合上微服务吗？")
         wire7 = C.build_user_wire("v07", "gpt", "zh", "十人以内的团队适合上微服务吗？")
+        wire8 = C.build_user_wire("v08", "gpt", "zh", "十人以内的团队适合上微服务吗？")
+        wire8_acad = C.build_user_wire("v08", "gpt", "en", r"Polish this LaTeX paragraph for Table~\ref{tab:res} without changing numbers.")
         self.assertIn("[当前意图：锐评站队]", wire6)
         self.assertIn("[直出·GPT]", wire6)
         self.assertNotIn("<voice_sample", wire6)
         self.assertIn("<voice_sample", wire7)
+        self.assertIn("[当前意图：直接评价]", wire8)
+        self.assertIn("[直出·GPT]", wire8)
+        self.assertNotIn("<voice_sample", wire8)
+        self.assertIn("[Turn Intent: Academic Prose]", wire8_acad)
+        self.assertNotIn("[Direct:GPT]", wire8_acad)
         self.assertEqual(C.build_user_wire("bare", "gpt", "zh", "十人以内的团队适合上微服务吗？"), "")
+        # [P1-4] v06 & v07 wire builders MUST NOT crash with KeyError on ACADEMIC_PROSE or any triggers/prompts item
+        for cond in ("v06", "v07", "v08"):
+            w_ac = C.build_user_wire(cond, "gpt", "en", r"Polish this ACL LaTeX paragraph referencing Table~\ref{tab:main}.")
+            self.assertTrue(isinstance(w_ac, str) and len(w_ac) > 0, cond)
+        for item in R.load_prompts(None, None) + R.load_prompts(None, None, prompt_set="triggers"):
+            C.build_user_wire("v06", "gpt", item["lang"], item["prompt"])
+        # [P2-2] report._highlight_html with mode="ACADEMIC_PROSE" highlights academic punctuation spans
+        import report as REP  # noqa: E402
+        hl = REP._highlight_html("The encoder achieves 74.2%---surpassing baselines; see Table 1.", mode="ACADEMIC_PROSE")
+        self.assertIn("<mark", hl)
 
     def test_scorer_and_gold(self) -> None:
         s1, s2 = S.score_response(SLOP_ZH), S.score_response(HUMAN_ZH)

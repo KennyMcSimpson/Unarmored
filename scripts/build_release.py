@@ -54,10 +54,13 @@ PACKAGE_PATHS = [
     "scripts/unarmored_hook.py",
     "scripts/manage.py",
     "scripts/build_release.py",
+    "tools/metrics_and_ast.py",
+    "tools/unarmored_polish.py",
     "skills/unarmored/SKILL.md",
     "skills/unarmored/agents/openai.yaml",
     "skills/unarmored/references/model-profiles.md",
     "skills/unarmored/references/anti-slop-patterns.md",
+    "skills/unarmored-polish/SKILL.md",
     "README.md",
 ]
 
@@ -69,6 +72,7 @@ SOURCE_TREE_EXTRA_PATHS = [
     "tests/test_manage.py",
     "tests/test_build_release.py",
     "tests/test_eval.py",
+    "tests/test_unarmored_polish.py",
     "eval/README.md",
     "eval/prompts.jsonl",
     "eval/triggers.jsonl",

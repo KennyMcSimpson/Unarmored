@@ -5,7 +5,7 @@ Credentials are read from environment variables and are never printed or written
   UNARMORED_EVAL_API_KEY    bearer token
 
 Usage:
-  python eval/run.py --models m1,m2 --families gpt,deepseek [--conditions bare,v07] [--limit 10] [--dry-run]
+  python eval/run.py --models m1,m2 --families gpt,deepseek [--conditions bare,v08] [--limit 10] [--dry-run]
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def run_one(job: dict, base_url: str, api_key: str, args) -> dict:
     item, model, family, cond = job["item"], job["model"], job["family"], job["condition"]
     use_scaffold = bool(getattr(args, "agent_scaffold", False))
     use_wire = bool(getattr(args, "wire_anchor", False))
-    system = C.build_system(cond, family, item["lang"], agent_scaffold=use_scaffold)
+    system = C.build_system(cond, family, item["lang"], agent_scaffold=use_scaffold, wire_anchor=use_wire)
     user_content = item["prompt"]
     if use_wire:
         wire_note = C.build_user_wire(cond, family, item["lang"], item["prompt"])
@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ids", default="", help="comma-separated prompt ids (overrides --cats/--limit)")
     p.add_argument("--api", choices=("openai", "anthropic"), default=os.environ.get("UNARMORED_EVAL_API", "openai"))
     p.add_argument("--agent-scaffold", action="store_true", help="Prepend a realistic ~6 KB coding-agent scaffold to system prompt to test real-world penetration.")
-    p.add_argument("--wire-anchor", action="store_true", help="Attach v0.6/v0.7 user-adjacent intent + wire anchor (+ voice sample for v0.7) next to the user turn.")
+    p.add_argument("--wire-anchor", action="store_true", help="Attach v0.6/v0.7/v0.8 user-adjacent intent + wire anchor next to the user turn.")
     p.add_argument("--max-tokens", type=int, default=1200)
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--workers", type=int, default=3)

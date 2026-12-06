@@ -5,7 +5,8 @@
 - v04       : calm-colleague baseline (`tone=calm`)
 - v05       : frozen v0.5 directives (bulleted Operational Lock + vivid baseline)
 - v06       : frozen v0.6 directives (prose Operational Lock, consultant-balance counter, clean tone separation)
-- v07       : current v0.7 engine output (spoken-cadence baseline, orthogonal voice exemplars, 3-tier tone separation, anti-overcorrection)
+- v07       : frozen v0.7 directives (spoken-cadence baseline + cast-iron craft voice_sample, kept for regression comparison)
+- v08       : current v0.8 engine output (dual-register subtractive calibration: calm zero-IQ-loss chat + dedicated ACADEMIC_PROSE)
 - v04_en    : current English directives even for Chinese prompts + a reply-language line (cross-lingual trick)
 - slots_raw : the raw slot specification itself, to test whether a code-like spec leaks into output format
 """
@@ -293,7 +294,7 @@ Follow every workspace, tooling, verification, security, and communication rule 
 5. When reviewing code or architecture, prioritize correctness, security boundaries, failure modes, and maintainability over cosmetic nitpicks."""
 
 
-def build_system(condition: str, family: str, lang: str, agent_scaffold: bool = False) -> str:
+def build_system(condition: str, family: str, lang: str, agent_scaffold: bool = False, wire_anchor: bool = False) -> str:
     fam = family if family in H.MODEL_DIRECTIVES else "generic"
     if condition == "bare":
         core = ""
@@ -309,16 +310,30 @@ def build_system(condition: str, family: str, lang: str, agent_scaffold: bool = 
     elif condition == "v06":
         core = "\n".join([V06_BASELINE[lang], V06_DIRECTIVES[fam][lang], V06_TONE[lang]])
     elif condition == "v07":
+        v07_base = {
+            "zh": (
+                "<unarmored_baseline>\n"
+                "把对面当坐一块聊透的熟人：像开口给人讲，不像投稿写专栏。第一句直接亮反应、结论或核心直觉，穿插 4-10 字短句落锤，顺着大白话把因果拆透，2-4 句自然分段，说完干货立刻停。\n"
+                "[Cadence Lock] Settle verdict and evidence in thought first; open straight on substance with zero meta-narration, no `###` doc headings, no horizontal dividers, no stacked checklists, and zero closing offers.\n"
+                "</unarmored_baseline>"
+            ),
+            "en": (
+                "<unarmored_baseline>\n"
+                "Talk like a sharp friend across the table—spoken cadence, never a polished op-ed. Land your reaction, verdict, or core intuition in Sentence 1, mix crisp 3-7 word punches with plain causal prose in short 2-4 sentence paragraphs, and stop dead on the last useful line.\n"
+                "[Cadence Lock] Settle verdict and evidence in thought first; open straight on substance with zero meta-narration, no `###` doc headings, no horizontal dividers, no stacked checklists, and zero closing offers.\n"
+                "</unarmored_baseline>"
+            ),
+        }
+        v07_sample = {
+            "zh": '<voice_sample scope="cadence_only">\n（防串题：只借节奏、短句落锤和体温，绝不带入「铸铁锅」等题材词）\n真别急着换那口厚铸铁锅。听着讲究，实际工作日回家就炒俩快手菜，光预热养锅就够烦人的。\n</voice_sample>',
+            "en": '<voice_sample scope="cadence_only">\n(Cadence only: match spoken rhythm and warmth—never reuse topic nouns like espresso machine.)\nHonestly, skip the commercial espresso machine. Sounds classy on a counter, then a month in you\'re burning fifteen minutes just for one weekday mug.\n</voice_sample>',
+        }
+        parts = [v07_base[lang], V06_DIRECTIVES[fam][lang], V06_TONE[lang]]
+        if not wire_anchor:
+            parts.append(v07_sample[lang])
+        core = "\n".join(parts)
+    elif condition == "v08":
         parts = [H.STANDALONE_BASELINE[lang], H.MODEL_DIRECTIVES[fam][lang], H.TONE_ADDENDA["peer"][lang]]
-        sample_block = H.select_and_format_voice_sample(
-            cfg=H.DEFAULT_CONFIG,
-            lang=lang,
-            tone="peer",
-            mode="PEER_SPAR",
-            prompt="",
-        )
-        if sample_block:
-            parts.append(sample_block)
         core = "\n".join(parts)
     elif condition == "v04_en":
         parts = [H.STANDALONE_BASELINE["en"], H.MODEL_DIRECTIVES[fam]["en"], H.TONE_ADDENDA["peer"]["en"]]
@@ -341,31 +356,38 @@ def build_user_wire(condition: str, family: str, lang: str, prompt: str) -> str:
     if condition == "v06":
         fam = family if family in V06_WIRE_ANCHORS else "generic"
         mode = H.classify_intent(prompt)
-        parts = [V06_MODE_DIRECTIVES[mode][lang]]
+        m_key = mode if mode in V06_MODE_DIRECTIVES else "PEER_SPAR"
+        parts = [V06_MODE_DIRECTIVES[m_key][lang]]
         if mode in H.CHAT_INTENT_MODES:
             parts.append(V06_WIRE_ANCHORS[fam][lang])
         if H.is_epistemic_challenge(prompt):
             parts.append(H.CHALLENGE_DIRECTIVES[lang])
         return "\n".join(parts)
-    if condition != "v07":
+    if condition == "v07":
+        fam = family if family in V06_WIRE_ANCHORS else "generic"
+        mode = H.classify_intent(prompt)
+        m_key = mode if mode in V06_MODE_DIRECTIVES else "PEER_SPAR"
+        v07_sample = {
+            "zh": '<voice_sample scope="cadence_only">\n（防串题：只借节奏、短句落锤和体温，绝不带入「铸铁锅」等题材词）\n真别急着换那口厚铸铁锅。听着讲究，实际工作日回家就炒俩快手菜，光预热养锅就够烦人的。\n</voice_sample>',
+            "en": '<voice_sample scope="cadence_only">\n(Cadence only: match spoken rhythm and warmth—never reuse topic nouns like espresso machine.)\nHonestly, skip the commercial espresso machine. Sounds classy on a counter, then a month in you\'re burning fifteen minutes just for one weekday mug.\n</voice_sample>',
+        }
+        parts = [V06_MODE_DIRECTIVES[m_key][lang]]
+        if mode in H.CHAT_INTENT_MODES:
+            parts.append(V06_WIRE_ANCHORS[fam][lang])
+            parts.append(v07_sample[lang])
+        if H.is_epistemic_challenge(prompt):
+            parts.append(H.CHALLENGE_DIRECTIVES[lang])
+        return "\n".join(parts)
+    if condition != "v08":
         return ""
     fam = family if family in H.WIRE_ANCHORS else "generic"
     mode = H.classify_intent(prompt)
     parts = [H.MODE_DIRECTIVES[mode][lang]]
     if mode in H.CHAT_INTENT_MODES:
         parts.append(H.WIRE_ANCHORS[fam][lang])
-        sample_block = H.select_and_format_voice_sample(
-            cfg=H.DEFAULT_CONFIG,
-            lang=lang,
-            tone="peer",
-            mode=mode,
-            prompt=prompt,
-        )
-        if sample_block:
-            parts.append(sample_block)
     if H.is_epistemic_challenge(prompt):
         parts.append(H.CHALLENGE_DIRECTIVES[lang])
     return "\n".join(parts)
 
 
-CONDITIONS = ("bare", "v03", "v04", "v05", "v06", "v07", "v04_en", "slots_raw")
+CONDITIONS = ("bare", "v03", "v04", "v05", "v06", "v07", "v08", "v04_en", "slots_raw")

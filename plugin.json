@@ -1,12 +1,12 @@
 {
   "name": "unarmored",
   "displayName": "Unarmored",
-  "version": "0.7.0",
-  "description": "Cross-family register de-armoring, spoken-cadence voice exemplars, and bidirectional multi-turn calibration for Coding Agents. Breaks bland op-ed drift, consultant hedging, DeepSeek divider checklists, Gemini hype, and Claude preachiness while keeping honest uncertainty and safe Stop gates intact.",
+  "version": "0.9.0",
+  "description": "Dual-register subtractive calibration for Coding Agents: zero-IQ-loss calm colleague chat, dedicated Academic Prose register (structural anti-slop, LaTeX/number verbatim lock, live anti-fabrication guard), 35-signal smell detection, and zero-daemon academic polish CLI.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Switch to the sharp tone stance and inspect the current de-armoring status across models",
-    "Diagnose which AI-armor, flat-textbook, or overcorrection tells appear in this model reply",
+    "Switch to the calm tone stance and inspect the current Unarmored calibration status",
+    "Diagnose which AI-armor, academic-punctuation, or overcorrection tells appear in this reply",
     "Compare the real trade-offs in this architecture and state your pick upfront"
   ],
   "author": {

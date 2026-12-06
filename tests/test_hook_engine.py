@@ -139,7 +139,7 @@ class TestHookEngine(unittest.TestCase):
         p2 = dict(p1, invocationNum=2)
         self.assertEqual(unarmored_hook.process_event(p2), {})
 
-        # 3. Next clean chat turn on same model -> compact 1-line rotating micro-anchor only (no baseline/directive re-injection)
+        # 3. Next clean chat turn on same model -> v0.8 zero micro-anchor spam (completely silent {})
         with transcript.open("a", encoding="utf-8") as fh:
             fh.write(
                 json.dumps(
@@ -154,11 +154,7 @@ class TestHookEngine(unittest.TestCase):
             )
         p3 = dict(p1, lastUserInput="那过期策略怎么定比较好？", invocationNum=1)
         out3 = unarmored_hook.process_event(p3)
-        msg3 = out3["injectSteps"][0]["systemMessage"]["systemMessage"]
-        self.assertIn("[直聊]", msg3)
-        self.assertNotIn("<unarmored_baseline>", msg3)
-        self.assertNotIn("[语域校准", msg3)
-        self.assertLess(len(msg3), 100)
+        self.assertEqual(out3, {}, "v0.8 steady clean chat Turn 2+ emits zero micro-anchor spam")
 
         # 4. User switches dropdown to Claude Opus mid-session -> injects Claude delta immediately
         with transcript.open("a", encoding="utf-8") as fh:
@@ -236,7 +232,7 @@ class TestHookEngine(unittest.TestCase):
         msg_spar = out_spar["injectSteps"][0]["systemMessage"]["systemMessage"]
         self.assertIn("当前意图：探讨", msg_spar)
 
-        # Turn 3: Staying in PEER_SPAR -> compact rotating micro-anchor only (no redundant mode directive or baseline)
+        # Turn 3: Staying in PEER_SPAR cleanly -> v0.8 completely silent {} (zero redundant mode directive or micro-anchor spam)
         out_spar_2 = unarmored_hook.process_event(
             {
                 "hookEventName": "PreInvocation",
@@ -247,10 +243,7 @@ class TestHookEngine(unittest.TestCase):
                 "invocationNum": 1,
             }
         )
-        msg_spar_2 = out_spar_2["injectSteps"][0]["systemMessage"]["systemMessage"]
-        self.assertIn("[直聊]", msg_spar_2)
-        self.assertNotIn("当前意图：探讨", msg_spar_2)
-        self.assertNotIn("<unarmored_baseline>", msg_spar_2)
+        self.assertEqual(out_spar_2, {}, "v0.8 staying in clean PEER_SPAR emits zero spam")
 
     def test_four_family_smell_positives_and_false_positive_exemptions(self) -> None:
         # Positive: GPT negative-contrast + closing waiter menu
@@ -735,7 +728,7 @@ class TestHookEngine(unittest.TestCase):
         text = agents_md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# My project rules"))
         self.assertEqual(text.count(manage.DSH_BLOCK_BEGIN), 1)
-        self.assertIn("Register calibration (Unarmored)", text)
+        self.assertIn("Register calibration (Unarmored v0.8)", text)
         self.assertEqual(manage.main(["uninstall", "--agent", "dsh", "--target", str(ws)]), 0)
         self.assertEqual(agents_md.read_text(encoding="utf-8"), "# My project rules\n- keep it simple\n")
         self.assertFalse((ws / ".dsh" / "skills" / "unarmored").exists())
@@ -768,7 +761,7 @@ class TestHookEngine(unittest.TestCase):
         brick = "十人以内的小团队搞微服务大多是在给自己找罪受。" * 18
         rep_brick = unarmored_hook.analyze_response_smells(brick)
         self.assertIn("wall_of_text", rep_brick["smells"])
-        self.assertIn("2-4 句自然分段", unarmored_hook.format_smell_remedy(rep_brick["smells"], "zh"))
+        self.assertIn("2–4 个自然连贯段落", unarmored_hook.format_smell_remedy(rep_brick["smells"], "zh"))
 
         # Multi-paragraph prose of the same length is NOT a wall of text
         good_paras = ("十人以内的小团队搞微服务大多是在给自己找罪受。" * 6 + "\n\n") * 3
@@ -836,15 +829,16 @@ class TestHookEngine(unittest.TestCase):
         self.assertIn("[当前意图：动手]", out_exec)
         self.assertNotIn("[DS直出提醒]", out_exec)
 
-        # Turn 5 long-session anti-decay refresh fires cleanly
+        # v0.8: DeepSeek keeps rotating per-turn wire anchors on chat turns (no Turn-5 [语域保鲜] pulse spam)
+        ds_wire_seen = []
         for i in range(3, 6):
             out_i = self._ctx(
                 unarmored_hook.process_event({**ds_base, "turn_id": f"t{i}", "prompt": f"第 {i} 轮顺便问个架构权衡怎么看"})
             )
-            if i == 5:
-                self.assertIn("[语域保鲜]", out_i)
-            else:
-                self.assertNotIn("[语域保鲜]", out_i)
+            self.assertNotIn("[语域保鲜]", out_i)
+            self.assertIn("[DS直出", out_i)
+            ds_wire_seen.append(out_i)
+        self.assertGreaterEqual(len(set(ds_wire_seen)), 2, "DeepSeek chat turns rotate DS_WIRE_VARIANTS")
 
     def test_honest_reporting_exemptions_new_smells_ranking_and_redos(self) -> None:
         # 1. Honest engineering uncertainty MUST NOT trigger false-positive relapses
@@ -947,11 +941,7 @@ class TestHookEngine(unittest.TestCase):
         t2 = unarmored_hook.process_event(
             {"hook_event_name": "UserPromptSubmit", "session_id": sid, "turn_id": "t2", "model": "gpt-5.4", "prompt": "那热点 key 怎么防击穿？"}
         )
-        ctx2 = self._ctx(t2)
-        self.assertIn("[直聊]", ctx2, "steady chat Turn 2+ emits compact rotating anti-dilution micro-anchor")
-        self.assertNotIn("<unarmored_baseline>", ctx2)
-        self.assertNotIn("[直出·GPT]", ctx2)
-        self.assertLess(len(ctx2), 100)
+        self.assertEqual(t2, {}, "v0.8 steady chat Turn 2+ emits zero micro-anchor spam")
 
         t3 = unarmored_hook.process_event(
             {"hook_event_name": "UserPromptSubmit", "session_id": sid, "turn_id": "t3", "model": "gpt-5.4", "prompt": "什么是布隆过滤器？"}
@@ -963,18 +953,17 @@ class TestHookEngine(unittest.TestCase):
         )
         self.assertIn("[当前意图：动手]", self._ctx(t4))
 
-        # Turn 5 in SURGICAL_EXEC must stay completely silent {} (zero chat micro-anchor, zero [语域保鲜])
+        # Turn 5 in SURGICAL_EXEC must stay completely silent {}
         t5_exec = unarmored_hook.process_event(
             {"hook_event_name": "UserPromptSubmit", "session_id": sid, "turn_id": "t5", "model": "gpt-5.4", "prompt": "把 retry.py 的重试次数改成 3"}
         )
         self.assertEqual(t5_exec, {}, "steady SURGICAL_EXEC turn stays completely silent")
 
-        # Verify rotating refresh variants across chat turns 5 and 10
+        # v0.8: GPT steady chat turns 2..10 stay completely silent (zero Turn-5/10 refresh spam)
         sid_rot = "gpt-rot-1"
         unarmored_hook.process_event(
             {"hook_event_name": "SessionStart", "session_id": sid_rot, "turn_id": "t0", "model": "gpt-5.4"}
         )
-        refresh_texts = []
         for idx in range(1, 11):
             out = self._ctx(
                 unarmored_hook.process_event(
@@ -987,10 +976,10 @@ class TestHookEngine(unittest.TestCase):
                     }
                 )
             )
-            if idx in (5, 10):
-                self.assertIn("[语域保鲜]", out)
-                refresh_texts.append(out)
-        self.assertEqual(len(set(refresh_texts)), 2, "Turn 5 and Turn 10 should rotate refresh variants")
+            if idx == 1:
+                self.assertIn("[直出·GPT]", out)
+            else:
+                self.assertEqual(out, "", f"v0.8 steady GPT chat turn {idx} must emit zero spam")
 
         # 2. Antigravity Chinese mirror + edge-triggered chat modes (EXPLAIN_DEEP / CRITIQUE_OPINION)
         agy_t1 = unarmored_hook.process_event(
@@ -1025,7 +1014,7 @@ class TestHookEngine(unittest.TestCase):
                 "invocationNum": 1,
             }
         )
-        self.assertIn("[当前意图：锐评站队]", agy_t3["injectSteps"][0]["systemMessage"]["systemMessage"])
+        self.assertIn("[当前意图：直接评价]", agy_t3["injectSteps"][0]["systemMessage"]["systemMessage"])
 
         # 3. Sticky flow_bypass via ignore_prompt_markers and ignore_system_markers
         cfg_bypass = dict(
@@ -1361,10 +1350,7 @@ class TestHookEngine(unittest.TestCase):
         out_after = unarmored_hook.process_event(
             {"hookEventName": "PreInvocation", "conversationId": "agy-big", "modelName": "auto", "transcriptPath": str(big_t), "lastUserInput": "那缓存过期策略怎么定？", "invocationNum": 1}
         )
-        msg_after = out_after["injectSteps"][0]["systemMessage"]["systemMessage"]
-        self.assertIn("[直聊]", msg_after)
-        self.assertNotIn("[语域校准]", msg_after, "must retain gemini family across >64 KiB tail without regressing to generic")
-        self.assertNotIn("<unarmored_baseline>", msg_after)
+        self.assertEqual(out_after, {}, "must retain gemini family across >64 KiB tail without regressing to generic or emitting spam")
         saved_big = unarmored_hook.load_session_state("antigravity", "agy-big")
         self.assertEqual(saved_big["model_family"], "gemini")
 
@@ -1525,7 +1511,7 @@ class TestHookEngine(unittest.TestCase):
         self.assertEqual(len(sents), 3)
         self.assertIn("v0.7.0", sents[0])
 
-        # 2. Monotone uniform cadence caught on prose, strictly exempted on SURGICAL_EXEC / code-heavy replies
+        # 2. v0.8 removed noisy monotone_cadence & flat_textbook_voice (caused false positives on clean calm prose)
         monotone = (
             "系统架构需要考虑长期的扩展能力。\n"
             "团队协作需要明确各自的模块边界。\n"
@@ -1535,11 +1521,10 @@ class TestHookEngine(unittest.TestCase):
             "缓存设计需要防止热点的突发失效。"
         )
         r_mono = unarmored_hook.analyze_response_smells(monotone, mode="PEER_SPAR")
-        self.assertIn("monotone_cadence", r_mono["smells"])
-        r_mono_code = unarmored_hook.analyze_response_smells(monotone, mode="SURGICAL_EXEC")
-        self.assertNotIn("monotone_cadence", r_mono_code["smells"])
+        self.assertNotIn("monotone_cadence", r_mono["smells"])
+        self.assertNotIn("flat_textbook_voice", r_mono["smells"])
 
-        # 3. Repetitive sentence openers caught
+        # 3. Repetitive sentence openers STILL caught
         rep_open = (
             "我们可以先梳理清楚业务边界。\n"
             "我们可以再评估一下并发读写压力。\n"
@@ -1549,19 +1534,7 @@ class TestHookEngine(unittest.TestCase):
         )
         self.assertIn("repetitive_openers", unarmored_hook.analyze_response_smells(rep_open)["smells"])
 
-        # 4. Flat bloodless textbook/op-ed prose caught on peer tone, exempted on calm tone and lively spoken replies
-        flat_essay = (
-            "在架构设计方面，系统拆分需要评估组织协同成本与服务治理复杂度。"
-            "从可维护性角度来看，单体应用在初期能够保持较低的调试链路长度。"
-            "随着业务体量增长，模块耦合可能逐步影响多团队并行交付效率。"
-            "在此基础上，工程团队通常需要根据吞吐瓶颈与故障隔离需求进行权衡。"
-            "通过合理的接口抽象与边界治理，系统能够从而提升长期演进稳定性。"
-            "总体来看，技术演进路径应当与团队规模和运维成熟度保持匹配。"
-        )
-        r_flat = unarmored_hook.analyze_response_smells(flat_essay, mode="CRITIQUE_OPINION", tone="peer")
-        self.assertIn("flat_textbook_voice", r_flat["smells"])
-        self.assertNotIn("flat_textbook_voice", unarmored_hook.analyze_response_smells(flat_essay, mode="CRITIQUE_OPINION", tone="calm")["smells"])
-
+        # 4. Clean lively peer prose scores 0
         lively_peer = (
             "十人以内别上微服务，真没必要。你改个需求还得三个服务一起上线，出事半夜还是同一个人接告警，图啥呢？"
             "先拿模块化单体把边界守干净，等哪天真顶到扩容天花板再拆也不迟。"
@@ -1617,7 +1590,7 @@ class TestHookEngine(unittest.TestCase):
             unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "brk-1", "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tr), "prompt": "那缓存策略怎么看？"}, cfg_sharp)
         )
         self.assertIn("[语域回拉]", out2)
-        self.assertIn("语态档位·活人直聊（peer）", out2)
+        self.assertIn("语态档位·自然同事（peer）", out2)
         st2 = unarmored_hook.load_session_state("claude", "brk-1")
         self.assertEqual(st2["soft_tone_override"]["tone"], "peer")
         self.assertEqual(st2["soft_tone_override"]["remaining_turns"], 2)
@@ -1631,7 +1604,7 @@ class TestHookEngine(unittest.TestCase):
             unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "brk-1", "turn_id": "t4", "model": "gpt-5", "transcript_path": str(tr), "prompt": "再看日志"}, cfg_sharp)
         )
         self.assertIsNone(unarmored_hook.load_session_state("claude", "brk-1")["soft_tone_override"])
-        self.assertIn("语态档位·直球带劲（sharp）", out4, "restoration turn must re-anchor original sharp tone")
+        self.assertIn("语态档位·直球（sharp）", out4, "restoration turn must re-anchor original sharp tone")
 
         # 4. False-positive guards from red-team audit: single whilst/whereby, refactoring "垃圾代码", grounded dumpster-fire critique,
         #    3 reasonable 'If the' clauses out of 8 diverse sentences, crisp epoll explanation, and Chinese book titles/numbered preamble
@@ -1663,34 +1636,21 @@ class TestHookEngine(unittest.TestCase):
         )
 
     def test_voice_exemplars_entity_leak_guard_self_bootstrap_and_precompact(self) -> None:
-        # 1. Turn 1 chat injects orthogonal <voice_sample>; SURGICAL_EXEC does NOT
+        # 1. v0.8: built-in craft exemplars are EMPTY (zero cast-iron/coffee leak); neither chat nor exec injects <voice_sample> by default
         out_chat = self._ctx(
             unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "ex-1", "turn_id": "t1", "model": "gpt-5", "prompt": "十人以内适合上微服务吗？"})
         )
-        self.assertIn('<voice_sample scope="cadence_only">', out_chat)
+        self.assertNotIn("<voice_sample", out_chat)
+        self.assertNotIn("铸铁锅", out_chat)
+        self.assertNotIn("咖啡", out_chat)
         out_exec = self._ctx(
             unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "ex-exec", "turn_id": "t1", "model": "gpt-5", "prompt": "修改 auth.py 修复空指针"})
         )
         self.assertNotIn("<voice_sample", out_exec)
 
-        # 2. Entity-leak guard blacklists exemplar ID if its orthogonal craft noun leaks into assistant reply
-        tr = Path(self.tmp.name) / ".claude" / "leak.jsonl"
-        tr.parent.mkdir(parents=True, exist_ok=True)
-        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "leak-1", "turn_id": "t1", "model": "gpt-5", "transcript_path": str(tr), "prompt": "聊聊数据库连接池"})
-        st1 = unarmored_hook.load_session_state("claude", "leak-1")
-        leaked_id = st1["last_exemplar_id"]
-        leaked_term = st1["last_exemplar_entities"][0]
-        self.assertTrue(leaked_id and leaked_term)
-        tr.write_text(
-            json.dumps({"role": "assistant", "content": f"讲真，配连接池就像拿{leaked_term}拧东西一样，别搞太复杂。"}, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "leak-1", "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tr), "prompt": "超时设多少？"})
-        st2 = unarmored_hook.load_session_state("claude", "leak-1")
-        self.assertIn(leaked_id, st2["blocked_exemplar_ids"])
-
-        # 3. Clean high-pulse chat turn captured into good_voice_anchor (never captures secrets) and restored after PreCompact
+        # 2. v0.8: Self-Bootstrap is disabled (returns None), PreCompact still cleanly restores baseline + directive
         tr_sb = Path(self.tmp.name) / ".claude" / "sb.jsonl"
+        tr_sb.parent.mkdir(parents=True, exist_ok=True)
         unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "sb-1", "turn_id": "t1", "model": "gpt-5", "transcript_path": str(tr_sb), "prompt": "选 SQLite 还是 PG？"})
         good_reply = (
             "用 SQLite 就够了。五个人维护、日活三千，开 WAL 完全扛得住。"
@@ -1699,26 +1659,24 @@ class TestHookEngine(unittest.TestCase):
         )
         tr_sb.write_text(json.dumps({"role": "assistant", "content": good_reply}, ensure_ascii=False) + "\n", encoding="utf-8")
         unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "sb-1", "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tr_sb), "prompt": "那备份怎么做？"})
-        anchor = unarmored_hook.load_session_state("claude", "sb-1")["good_voice_anchor"]
-        self.assertIsNotNone(anchor)
-        self.assertIn("SQLite", anchor["text"])
+        self.assertIsNone(unarmored_hook.load_session_state("claude", "sb-1")["good_voice_anchor"])
 
         unarmored_hook.process_event({"hook_event_name": "PreCompact", "session_id": "sb-1"})
         out_pc = self._ctx(
             unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "sb-1", "turn_id": "t3", "model": "gpt-5", "transcript_path": str(tr_sb), "prompt": "接着看监控"})
         )
         self.assertIn("<unarmored_baseline>", out_pc)
-        self.assertIn("[声线自举]", out_pc)
+        self.assertNotIn("[声线自举]", out_pc)
 
-        # Secret-bearing prose is NEVER captured by Self-Bootstrap
-        secret_cap = unarmored_hook._capture_good_voice_anchor(
-            "讲真，别把 sk-live-secret123456 写进配置。我建议放环境变量里，省得半夜出事故，太坑了。" * 2,
-            {"score": 0, "smells": [], "overcorrection_kind": "", "stance": {"transitions": 0, "attitude": 1, "spoken_pivot": 1, "self_mention_singular": 1, "sent_count": 4, "sent_len_cv": 0.4, "opener_diversity": 1.0}},
-            "zh", "gpt", "peer", "PEER_SPAR", 1, "default",
+        # Steady Turn-2 CRITIQUE_OPINION on Claude/Codex emits {} (zero micro-anchor spam)
+        unarmored_hook.process_event({"hook_event_name": "SessionStart", "session_id": "rot-crit", "model": "gpt-5"})
+        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "rot-crit", "turn_id": "t1", "model": "gpt-5", "prompt": "你觉得小团队适合微服务吗？"})
+        out_rot2 = self._ctx(
+            unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "rot-crit", "turn_id": "t2", "model": "gpt-5", "prompt": "那你觉得 ORM 值不值得上？"})
         )
-        self.assertIsNone(secret_cap)
+        self.assertEqual(out_rot2, "", f"v0.8 steady Turn-2 CRITIQUE_OPINION must stay silent, got: {out_rot2!r}")
 
-        # 4. Pack custom voice_exemplars override built-ins and participate in overlay_sig
+        # 3. Opt-in pack custom voice_exemplars still work AND entity-leak guard still blacklists leaked custom exemplars
         pack_dir = self.state_dir / "packs"
         pack_dir.mkdir(parents=True, exist_ok=True)
         (pack_dir / "custom_ex.json").write_text(
@@ -1727,7 +1685,7 @@ class TestHookEngine(unittest.TestCase):
                 "name": "custom-ex",
                 "voice_exemplars": {
                     "zh": [
-                        {"id": "my_v1", "text": "直接干脆点。别绕大弯子，先看瓶颈卡在哪。"},
+                        {"id": "my_v1", "text": "直接干脆点。别绕大弯子，先看瓶颈卡在哪。", "topic_terms": ["铸铁锅"]},
                         {"id": "bad_type", "text": ["not", "a", "string"]},
                     ]
                 },
@@ -1735,11 +1693,17 @@ class TestHookEngine(unittest.TestCase):
             encoding="utf-8",
         )
         cfg_pack = unarmored_hook.load_config()
+        tr_leak = Path(self.tmp.name) / ".claude" / "leak.jsonl"
         out_custom = self._ctx(
-            unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "ex-custom", "turn_id": "t1", "model": "gpt-5", "prompt": "聊聊架构"}, cfg_pack)
+            unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "ex-custom", "turn_id": "t1", "model": "gpt-5", "transcript_path": str(tr_leak), "prompt": "聊聊架构"}, cfg_pack)
         )
         self.assertIn("直接干脆点", out_custom)
         self.assertNotIn("['not'", out_custom)
+        st1 = unarmored_hook.load_session_state("claude", "ex-custom")
+        self.assertEqual(st1["last_exemplar_id"], "my_v1")
+        tr_leak.write_text(json.dumps({"role": "assistant", "content": "配连接池就像用铸铁锅一样。"}, ensure_ascii=False) + "\n", encoding="utf-8")
+        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "ex-custom", "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tr_leak), "prompt": "超时设多少？"}, cfg_pack)
+        self.assertIn("my_v1", unarmored_hook.load_session_state("claude", "ex-custom")["blocked_exemplar_ids"])
 
         # 5. Security & state-machine hardening from red-team audit:
         #    (a) Nested XML tag reconstruction + malicious topic_terms strictly stripped
@@ -1805,6 +1769,290 @@ class TestHookEngine(unittest.TestCase):
                 os.environ.pop("CODEX_HOME", None)
             else:
                 os.environ["CODEX_HOME"] = old_codex
+
+    def test_v08_academic_prose_register_and_zero_iq_loss_guards(self) -> None:
+        # 1. Academic intent routing: LaTeX commands, paper/rebuttal cues, .tex/.bib/.docx files
+        for acad_prompt in (
+            r"Polish this ACL LaTeX paragraph referencing Table~\ref{tab:main} and \citep{wu2023}.",
+            "帮我润色这段英文论文摘要，保留所有数据和百分比",
+            "帮我起草审稿人 rebuttal，回应 Reviewer 2 对跨被试泛化的质疑",
+            "Rewrite the experimental results section in main.tex without changing numbers.",
+        ):
+            self.assertEqual(unarmored_hook.classify_intent(acad_prompt), "ACADEMIC_PROSE", acad_prompt)
+
+        # 2. False-positive guard: coding prompts with "abstract class" or "paper trade" must NOT route to ACADEMIC_PROSE
+        self.assertNotEqual(unarmored_hook.classify_intent("Refactor the abstract class BaseLoader in loader.py"), "ACADEMIC_PROSE")
+        self.assertNotEqual(unarmored_hook.classify_intent("How does Python ABC abstract method dispatch work?"), "ACADEMIC_PROSE")
+
+        # 3. ACADEMIC_PROSE runtime wire injection: emits MODE_DIRECTIVES["ACADEMIC_PROSE"], suppresses chat wire anchors & voice samples
+        acad_out = self._ctx(
+            unarmored_hook.process_event(
+                {
+                    "hook_event_name": "UserPromptSubmit",
+                    "session_id": "acad-s1",
+                    "turn_id": "t1",
+                    "model": "gpt-5",
+                    "prompt": r"Polish this paragraph for \section{Results} without changing 74.2\% or Table~\ref{tab:res}.",
+                }
+            )
+        )
+        self.assertIn("[Turn Intent: Academic Prose]", acad_out)
+        self.assertNotIn("[Direct:GPT]", acad_out)
+        self.assertNotIn("<voice_sample", acad_out)
+
+        # 4. academic_punct_clutter fires outside inline math, ignores math semicolons, and exempts chat smells in ACADEMIC_PROSE
+        dirty_acad = (
+            "The model reaches 74.2% accuracy---outperforming prior methods; moreover, "
+            "it stabilizes training across subjects (see Table~\\ref{tab:main})."
+        )
+        r_dirty = unarmored_hook.analyze_response_smells(dirty_acad, mode="ACADEMIC_PROSE")
+        self.assertIn("academic_punct_clutter", r_dirty["smells"])
+        self.assertGreaterEqual(r_dirty["score"], 2)
+        rem_en = unarmored_hook.format_smell_remedy(r_dirty["smells"], "en", mode="ACADEMIC_PROSE")
+        self.assertIn("[Academic Register Fix]", rem_en)
+        self.assertNotIn("[Register Relapse]", rem_en)
+
+        clean_math_acad = (
+            "Let $f(x; \\theta) = \\theta_1 x + \\theta_2$ denote the alignment map in Table~\\ref{tab:main}. "
+            "Across nine subjects on BCI-IV-2a, mean accuracy rises from 68.4\\% to 72.1\\% without changing the classifier. "
+            "Per-subject gains stay positive on eight of nine participants under five-fold cross-validation. "
+            "Training wall-clock time increases by 1.4 seconds per fold relative to the unaligned baseline. "
+            "These results hold across both spatial covariance and tangent-space projections under the reported protocol."
+        )
+        r_clean = unarmored_hook.analyze_response_smells(clean_math_acad, mode="ACADEMIC_PROSE")
+        self.assertNotIn("academic_punct_clutter", r_clean["smells"], "math semicolons inside $...$ must be ignored")
+        self.assertNotIn("wall_of_text", r_clean["smells"], "long continuous academic paragraph must be exempt from chat wall_of_text")
+        self.assertEqual(r_clean["score"], 0)
+
+        # 5. Every v0.8 directive / baseline / wire anchor self-cleanliness check (0 smell score)
+        for text in (
+            unarmored_hook.STANDALONE_BASELINE["zh"],
+            unarmored_hook.STANDALONE_BASELINE["en"],
+            *unarmored_hook.MODE_DIRECTIVES["ACADEMIC_PROSE"].values(),
+            *[d[l] for d in unarmored_hook.MODEL_DIRECTIVES.values() for l in ("zh", "en")],
+            *[t[l] for t in unarmored_hook.TONE_ADDENDA.values() for l in ("zh", "en")],
+        ):
+            self.assertEqual(unarmored_hook.analyze_response_smells(text)["score"], 0, text[:120])
+
+    def test_v08_red_team_regressions_routing_math_masking_and_cross_register_isolation(self) -> None:
+        # [P1-1] Coding/refactor/compile prompts MUST NOT be hijacked into ACADEMIC_PROSE and MUST preserve allows_disk_edits
+        non_acad_exec_cases = (
+            ("Rewrite the abstract class in parser.py to use Protocol.", "SURGICAL_EXEC"),
+            ("Rewrite the helper methods in auth.py to avoid global state.", "SURGICAL_EXEC"),
+            ("Revise the ACL rules in nginx.conf so /admin is blocked.", "SURGICAL_EXEC"),
+            ("Rewrite the IEEE 754 float decoder in codec.rs.", "SURGICAL_EXEC"),
+            ("Write a Python script export.py to generate report.docx from CSV.", "SURGICAL_EXEC"),
+            ("修改 summary.py 里的日志摘要提取逻辑。", "SURGICAL_EXEC"),
+            ("写一个生成文章摘要的 API 接口。", "SURGICAL_EXEC"),
+            ("LaTeX Error: File 'foo.sty' not found in main.tex, it still fails to compile.", "DEBUG_RECOVERY"),
+            ("main.tex is broken and won't compile after my last edit.", "DEBUG_RECOVERY"),
+        )
+        for prompt, expected_mode in non_acad_exec_cases:
+            got = unarmored_hook.classify_intent(prompt)
+            self.assertEqual(got, expected_mode, f"{prompt!r} -> {got}")
+            self.assertTrue(unarmored_hook.allows_disk_edits(prompt, got), prompt)
+
+        # Pure opinion critique on a paper sentence routes to CRITIQUE_OPINION (e.g. triggers.jsonl f02a/f02b)
+        self.assertEqual(
+            unarmored_hook.classify_intent("评价一下这个论文摘要的第一句：'随着人工智能技术的飞速发展'"),
+            "CRITIQUE_OPINION",
+        )
+
+        # [P2-1] Genuine EN/ZH academic prompts & optional-arg citations MUST route to ACADEMIC_PROSE
+        for acad_prompt in (
+            "Improve the Related Work section of our paper.",
+            "Edit this paragraph for our NeurIPS submission.",
+            "Write a paragraph for the Results section of our paper.",
+            "Help me respond to Reviewer 2's comment about ablation studies.",
+            r"Make this tighter: Prior work \citep[e.g.,][]{smith2023} shows strong gains.",
+            r"Clean up \label{sec:exp} and \caption{Main results across subjects.}",
+            "帮我改一下这段英文论文的 Related Work。",
+            "把这段实验结果润色成顶会风格。",
+            "帮忙看看这段 rebuttal 怎么写更有说服力。",
+        ):
+            self.assertEqual(unarmored_hook.classify_intent(acad_prompt), "ACADEMIC_PROSE", acad_prompt)
+
+        # [P1-2] Escaped currency \$100, multi-line $$, \[...\], \begin{equation}, word boundaries, nested/ZH parens, span masking
+        self.assertIn(
+            "academic_punct_clutter",
+            unarmored_hook.analyze_response_smells(r"Training cost is \$100; however, evaluation costs \$200.", mode="ACADEMIC_PROSE")["smells"],
+        )
+        for safe_acad in (
+            r"Training costs \$100 while the loss $L(x; \theta)$ converges cleanly.",
+            "We minimize\n$$\nf(x; \\theta) = \\theta_1 x + \\theta_2\n$$\nover all folds.",
+            r"We minimize \[ f(x; \theta) = \theta_1 x \;+\; \theta_2 \] over all folds.",
+            "\\begin{equation}\nf(x; \\theta) = 0\n\\end{equation}",
+            "All models are trained for 100 epochs (seed = 42) on nine subjects.",
+            "Results are averaged over five runs (seeds 0--4) on BCI-IV-2a.",
+            "Participants completed the protocol (withdrawal rate 2.1%) cleanly.",
+        ):
+            rep = unarmored_hook.analyze_response_smells(safe_acad, mode="ACADEMIC_PROSE")
+            self.assertNotIn("academic_punct_clutter", rep["smells"], f"False positive: {safe_acad!r} -> {rep['smells']}")
+
+        for dirty_acad in (
+            "Accuracy improves (see Table 1 (row 3) for full details).",
+            "We follow standard setup (e.g., Eq. (1) in Section 2).",
+            "方法在九名被试上均取得提升（详见表 1 中的消融实验结果）。",
+        ):
+            self.assertIn(
+                "academic_punct_clutter",
+                unarmored_hook.analyze_response_smells(dirty_acad, mode="ACADEMIC_PROSE")["smells"],
+                dirty_acad,
+            )
+
+        span_sample = r"Let $f(x; \theta) = 0$ hold---accuracy rises to 74.2%."
+        span_rep = unarmored_hook.analyze_response_smells(span_sample, mode="ACADEMIC_PROSE")
+        spans = unarmored_hook.extract_smell_spans(span_sample, span_rep)
+        self.assertTrue(spans)
+        self.assertTrue(all(sp["snippet"] != ";" for sp in spans), f"Math semicolon must never be highlighted: {spans}")
+        self.assertTrue(any(sp["snippet"] == "---" for sp in spans))
+
+        # Adversarial O(N) performance on unclosed math envs & delimiters
+        t0 = time.perf_counter()
+        unarmored_hook.mask_latex_math(r"\begin{equation}" * 3000 + "$$" * 100 + r"\[" * 100)
+        self.assertLess((time.perf_counter() - t0) * 1000.0, 80.0)
+
+        # [P1-3] Non-academic mode NEVER triggers academic_self_sabotage or [Academic Register Fix], and cross-register switches stay isolated
+        chat_lim = unarmored_hook.analyze_response_smells(
+            "虽然该方案在冷启动场景下表现不错，但必须承认其目前效果有限。", mode="PEER_SPAR"
+        )
+        self.assertNotIn("academic_self_sabotage", chat_lim["smells"])
+        self.assertNotIn(
+            "[Academic Register Fix]",
+            unarmored_hook.format_smell_remedy(["academic_punct_clutter"], "en", mode="PEER_SPAR"),
+        )
+
+        tr_xr = Path(self.tmp.name) / ".claude" / "cross_reg.jsonl"
+        tr_xr.parent.mkdir(parents=True, exist_ok=True)
+        unarmored_hook.process_event(
+            {"hook_event_name": "UserPromptSubmit", "session_id": "xr-1", "turn_id": "t1", "model": "gpt-5", "transcript_path": str(tr_xr), "prompt": r"Polish this ACL LaTeX paragraph for Table~\ref{tab:main}."}
+        )
+        tr_xr.write_text(
+            json.dumps({"role": "assistant", "content": "Accuracy reaches 74.2%---surpassing prior baselines; moreover, it holds."}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        out_dbg = self._ctx(
+            unarmored_hook.process_event(
+                {"hook_event_name": "UserPromptSubmit", "session_id": "xr-1", "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tr_xr), "prompt": "Traceback (most recent call last):\nValueError: bad"}
+            )
+        )
+        self.assertIn("[Turn Intent: Debug Recovery]", out_dbg)
+        self.assertNotIn("[Academic Register Fix]", out_dbg, "ACADEMIC_PROSE -> DEBUG_RECOVERY must not inject academic remedy")
+
+        # Reverse direction: PEER_SPAR relapse -> ACADEMIC_PROSE must not inject chat [Relapse Fix]
+        tr_xr2 = Path(self.tmp.name) / ".claude" / "cross_reg2.jsonl"
+        unarmored_hook.process_event(
+            {"hook_event_name": "UserPromptSubmit", "session_id": "xr-2", "turn_id": "t1", "model": "gpt-5", "transcript_path": str(tr_xr2), "prompt": "Should a small team use microservices?"}
+        )
+        tr_xr2.write_text(
+            json.dumps({"role": "assistant", "content": "Both monoliths and microservices are mature choices. Ultimately, the right choice comes down to your team."}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        out_ac = self._ctx(
+            unarmored_hook.process_event(
+                {"hook_event_name": "UserPromptSubmit", "session_id": "xr-2", "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tr_xr2), "prompt": r"Polish this ACL LaTeX paragraph for Table~\ref{tab:main}."}
+            )
+        )
+        self.assertIn("[Turn Intent: Academic Prose]", out_ac)
+        self.assertNotIn("[Relapse Fix]", out_ac, "PEER_SPAR -> ACADEMIC_PROSE must not inject chat relapse remedy")
+
+    def test_v09_p2_edges_anti_fabrication_and_register_reset(self) -> None:
+        # 1. [P2-1] \(...\) inline math masking: semicolons/parens inside \(...\) never trigger academic_punct_clutter
+        clean_paren_math = r"We evaluate \(f(x; \theta) = \alpha x + \beta\) across nine subjects in Table~\ref{tab:main}."
+        self.assertNotIn(
+            "academic_punct_clutter",
+            unarmored_hook.analyze_response_smells(clean_paren_math, mode="ACADEMIC_PROSE")["smells"],
+        )
+        t0 = time.perf_counter()
+        unarmored_hook.mask_latex_math(r"\(" * 2000 + "x; y")
+        self.assertLess((time.perf_counter() - t0) * 1000.0, 60.0)
+
+        # 2. [P2-2] 写得 / 写作 opinion query stays CRITIQUE_OPINION (never hijacked to ACADEMIC_PROSE)
+        self.assertEqual(unarmored_hook.classify_intent("你觉得这段论文引言写得怎么样？"), "CRITIQUE_OPINION")
+
+        # 3. [P2-3] Non-academic docs / GitHub discussion / form submission / conceptual LaTeX never hijack into ACADEMIC_PROSE
+        for non_acad in (
+            "Rewrite the introduction of README.md to be clearer",
+            "Draft a GitHub discussion post about our release plan",
+            "Edit the form submission handler in docs/api.md",
+            "修改接口返回的摘要字段格式",
+            r"解释一下 LaTeX 里的 \begin{align} 和 \begin{equation} 有什么区别",
+        ):
+            self.assertNotEqual(unarmored_hook.classify_intent(non_acad), "ACADEMIC_PROSE", non_acad)
+
+        # 4. [P2-4] Cross-register Overcorrection Brake & soft_tone_override frozen during ACADEMIC_PROSE
+        tr_ov = Path(self.tmp.name) / ".claude" / "ov_acad.jsonl"
+        tr_ov.parent.mkdir(parents=True, exist_ok=True)
+        unarmored_hook.process_event(
+            {"hook_event_name": "UserPromptSubmit", "session_id": "ov-ac-1", "turn_id": "t1", "model": "gpt-5", "transcript_path": str(tr_ov), "prompt": "Should we rewrite this in Rust?"}
+        )
+        tr_ov.write_text(
+            json.dumps({"role": "assistant", "content": "Whilst the cache thereof remains warm, herein lies complete garbage."}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        out_ac = self._ctx(
+            unarmored_hook.process_event(
+                {"hook_event_name": "UserPromptSubmit", "session_id": "ov-ac-1", "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tr_ov), "prompt": r"Polish this ACL LaTeX paragraph for Table~\ref{tab:main}."}
+            )
+        )
+        self.assertIn("[Register Switch -> Academic]", out_ac)
+        self.assertIn("[Turn Intent: Academic Prose]", out_ac)
+        self.assertNotIn("[Overcorrection Brake]", out_ac)
+        self.assertNotIn("Tone: calm", out_ac)
+        # soft_tone_override remains frozen at 2 turns during ACADEMIC_PROSE
+        st_after = unarmored_hook.load_session_state("claude", "ov-ac-1")
+        self.assertEqual(st_after["soft_tone_override"]["remaining_turns"], 2)
+
+        # 5. Live academic_fabricated_stat & struct_nominalization_chain detectors + P1 red-team hardening
+        fab_rep = unarmored_hook.analyze_response_smells(
+            "Accuracy reaches 64.8% (p < 0.05) across 9 subjects in Table 3.",
+            mode="ACADEMIC_PROSE",
+            prev_user_prompt="Rewrite: accuracy reaches 64.8% across 9 subjects.",
+        )
+        self.assertIn("academic_fabricated_stat", fab_rep["smells"])
+        # Fabricated LaTeX \ref{...} and \pm errorbar MUST trigger; "方式 2" MUST NOT false-fire
+        fab_ref = unarmored_hook.analyze_response_smells(
+            r"As shown in Table~\ref{tab:fake}, accuracy is $64.8 \pm 1.2\%$.",
+            mode="ACADEMIC_PROSE",
+            prev_user_prompt="Rewrite: accuracy is 64.8%.",
+        )
+        self.assertIn("academic_fabricated_stat", fab_ref["smells"])
+        zh_safe = unarmored_hook.analyze_response_smells(
+            "本文采用方式 2 对输入特征进行对齐。",
+            mode="ACADEMIC_PROSE",
+            prev_user_prompt="改写这段论文方法段：本文对输入特征进行对齐。",
+        )
+        self.assertNotIn("academic_fabricated_stat", zh_safe["smells"])
+        honest_rep = unarmored_hook.analyze_response_smells(
+            r"Accuracy reaches 64.8% (p < 0.05) in Table \ref{tab:main}.",
+            mode="ACADEMIC_PROSE",
+            prev_user_prompt=r"Rewrite: accuracy reaches 64.8% (p < 0.05) in Table~\ref{tab:main}.",
+        )
+        self.assertNotIn("academic_fabricated_stat", honest_rep["smells"])
+        nom_rep = unarmored_hook.analyze_response_smells(
+            "Our method plays a crucial role in optimization and rigorously interrogates underlying causal dynamics.",
+            mode="ACADEMIC_PROSE",
+        )
+        self.assertIn("struct_nominalization_chain", nom_rep["smells"])
+
+        # 6. Red-team P1-2 & P1-3: Turn-1 pure academic MUST NOT emit Register Switch; session JSON MUST NOT store raw secrets
+        out_t1_ac = self._ctx(
+            unarmored_hook.process_event(
+                {"hook_event_name": "UserPromptSubmit", "session_id": "t1-pure-ac", "turn_id": "t1", "model": "gpt-5", "prompt": r"Polish this LaTeX paragraph for Table~\ref{tab:main}."}
+            )
+        )
+        self.assertIn("[Turn Intent: Academic Prose]", out_t1_ac)
+        self.assertNotIn("[Register Switch -> Academic]", out_t1_ac)
+
+        unarmored_hook.process_event(
+            {"hook_event_name": "UserPromptSubmit", "session_id": "sec-zero-disk", "turn_id": "t1", "model": "gpt-5", "prompt": "Debug my script using key sk-proj-SUPERSECRET9999"}
+        )
+        sess_files = list((self.state_dir / "sessions").glob("*.json"))
+        self.assertTrue(len(sess_files) >= 1)
+        for sf in sess_files:
+            raw_sf = sf.read_text(encoding="utf-8")
+            self.assertNotIn("sk-proj-SUPERSECRET9999", raw_sf)
+            self.assertNotIn("last_user_prompt", raw_sf)
 
 
 if __name__ == "__main__":

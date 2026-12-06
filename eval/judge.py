@@ -124,22 +124,24 @@ def parse_judge_json(raw: str) -> dict:
 def pair_rows(rows: list[dict], cond_a: str, cond_b: str) -> list[dict]:
     """Pair error-free rows by `(model, id)` for `(cond_a, cond_b)`, backfilling prompts from catalog if needed."""
     catalog = eval_score._load_item_catalog()
-    buckets: dict[tuple[str, str], dict[str, dict]] = {}
+    buckets: dict[tuple[str, str, str], dict[str, dict]] = {}
     for r in rows:
         if r.get("error"):
             continue
         cond = str(r.get("condition") or "")
         if cond not in (cond_a, cond_b):
             continue
-        key = (str(r.get("model") or ""), str(r.get("id") or ""))
+        key = (str(r.get("model") or ""), str(r.get("id") or ""), str(r.get("cat") or ""))
         buckets.setdefault(key, {})[cond] = r
 
     pairs: list[dict] = []
-    for (model, pid), slot in sorted(buckets.items()):
+    for (model, pid, rcat), slot in sorted(buckets.items()):
         if cond_a not in slot or cond_b not in slot:
             continue
         ra, rb = slot[cond_a], slot[cond_b]
-        item = catalog.get(pid, {})
+        item = eval_score.lookup_catalog_item(
+            catalog, pid, rcat, prefer_trigger=(ra.get("trigger") is not None or rb.get("trigger") is not None)
+        )
         prompt = str(ra.get("prompt") or rb.get("prompt") or item.get("prompt") or "")
         pairs.append({
             "model": model,

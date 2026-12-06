@@ -11,3 +11,5 @@ private-*/
 /packs/
 .opsec-denylist.txt
 config.json
+.local-config.json
+.unarmored-polish/

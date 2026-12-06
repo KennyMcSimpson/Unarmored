@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "unarmored",
-  "version": "0.7.0",
-  "description": "Cross-family register de-armoring, spoken-cadence voice exemplars, and bidirectional multi-turn calibration for Coding Agents.",
+  "version": "0.9.0",
+  "description": "Dual-register subtractive calibration (zero-IQ-loss calm peer chat + dedicated Academic Prose register with live anti-fabrication guard), 35-signal smell detection, and zero-daemon polish CLI.",
   "license": "Apache-2.0",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Unarmored",
-        "shortDescription": "Targeted per-model removal of hedging, flat op-ed drift, lecturing, and code elision",
+        "shortDescription": "Zero-IQ-loss removal of AI hedging, outline bloat, lecturing, and academic slop",
         "category": "Productivity",
         "logo": "./assets/logo.svg",
         "composerIcon": "./assets/logo.svg"

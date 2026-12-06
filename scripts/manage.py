@@ -866,10 +866,10 @@ def _diagnose_single_text(text: str, prompt_text: str, model_hint: str, cfg: dic
     else:
         lang = unarmored_hook._infer_text_language(text) or unarmored_hook._infer_text_language(prompt_text) or "zh"
     mode = unarmored_hook.classify_intent(prompt_text) if prompt_text else ""
-    report = unarmored_hook.analyze_response_smells(text, mode=mode, tone=cfg.get("tone", "peer"))
+    report = unarmored_hook.analyze_response_smells(text, mode=mode, tone=cfg.get("tone", "peer"), prev_user_prompt=prompt_text)
     overcorr_kind = str(report.get("overcorrection_kind") or "")
     remedy = (
-        unarmored_hook.format_smell_remedy(report["smells"], lang, overcorrection_kind=overcorr_kind)
+        unarmored_hook.format_smell_remedy(report["smells"], lang, overcorrection_kind=overcorr_kind, mode=mode)
         if report["score"] >= 2
         else ""
     )
@@ -992,7 +992,7 @@ def format_diagnose_pretty(data: dict, use_color: bool = False) -> str:
         a, b, d = data["a"], data["b"], data["diff"]
         ma, mb = a["metrics"], b["metrics"]
         lines = [
-            f"[UNARMORED v0.7 COMPARE] verdict={d['verdict'].upper()} | Δscore={d['delta_score']:+d} | "
+            f"[UNARMORED v0.9 COMPARE] verdict={d['verdict'].upper()} | Δscore={d['delta_score']:+d} | "
             f"Δcv={d['delta_cv']} | Δopener_div={d['delta_opener_diversity']}",
             f"  A ({data['file_a']}): score={a['relapse_score']} smells={a['matched_smells']} cv={ma.get('sent_len_cv')} spk={ma.get('spoken_pivot')} att={ma.get('attitude_per_k')}/k",
             f"  B ({data['file_b']}): score={b['relapse_score']} smells={b['matched_smells']} cv={mb.get('sent_len_cv')} spk={mb.get('spoken_pivot')} att={mb.get('attitude_per_k')}/k",
@@ -1008,7 +1008,7 @@ def format_diagnose_pretty(data: dict, use_color: bool = False) -> str:
     trig = "TRIGGER" if data.get("triggers_injection") else "PASS"
     over = m.get("overcorrection_kind") or "none"
     lines = [
-        f"[UNARMORED v0.7] family={data['model_family']} | lang={data['detected_language']} | "
+        f"[UNARMORED v0.9] family={data['model_family']} | lang={data['detected_language']} | "
         f"score={data['relapse_score']} ({trig}) | cv={m.get('sent_len_cv')} | "
         f"opener_div={m.get('opener_diversity')} | spk={m.get('spoken_pivot')} | "
         f"att={m.get('attitude_per_k')}/k | overcorr={over}"
