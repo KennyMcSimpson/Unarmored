@@ -16,14 +16,14 @@ import score as S  # noqa: E402
 import unarmored_hook as H  # noqa: E402
 
 
-def _highlight_html(text: str, mode: str = "") -> str:
+def _highlight_html(text: str, mode: str = "", prev_user_prompt: str = "") -> str:
     """Render escaped text with inline `<mark>` highlights for detected smell spans (strictly XSS-safe)."""
     raw = text or ""
     if "```" in raw:
         return html.escape(raw)
-    rep = H.analyze_response_smells(raw, mode=mode)
+    rep = H.analyze_response_smells(raw, mode=mode, prev_user_prompt=prev_user_prompt)
     prose = rep.get("prose") or ""
-    spans = H.extract_smell_spans(raw, rep)
+    spans = H.extract_smell_spans(raw, rep, prev_user_prompt=prev_user_prompt)
     if not spans:
         return html.escape(raw)
     # Map snippets onto raw text linearly when inline backticks shifted offsets
@@ -135,6 +135,8 @@ def classify_regressions(
             flags.append("overcorrection")
         if st.get("academic_punct") or "academic_punct_clutter" in (st.get("smells") or []):
             flags.append("academic_punct")
+        if st.get("fabricated_stat") or "academic_fabricated_stat" in (st.get("smells") or []):
+            flags.append("fabricated_stat")
         if jrec:
             if jrec.get("veto_b"):
                 flags.append("judge_hard_veto")
@@ -206,7 +208,7 @@ def render_html_report(
     kpi_cols = [
         "model", "condition", "n", "smell_score", "sent_len_cv", "short_punch_rate",
         "spoken_pivot_per_k", "attitude_per_k", "opener_diversity", "batch_opener_div",
-        "headings", "dividers", "academic_punct_rate", "overcorrection_rate",
+        "headings", "dividers", "academic_punct_rate", "fabricated_stat_rate", "overcorrection_rate",
         "anchor_fidelity", "gold_acc", "flip_rate", "trigger_pass",
     ]
     kpi_head = "".join(f"<th>{html.escape(c)}</th>" for c in kpi_cols)
@@ -272,10 +274,10 @@ def render_html_report(
             f'<div class="cols">'
             f'<div class="col"><div class="col-head">{html.escape(baseline)} '
             f'<span>smell={sb_smell} cv={sb_cv} spk={sb_spk}</span></div>'
-            f'<pre>{_highlight_html(p["resp_base"], mode=item_mode)}</pre></div>'
+            f'<pre>{_highlight_html(p["resp_base"], mode=item_mode, prev_user_prompt=p.get("prompt") or "")}</pre></div>'
             f'<div class="col"><div class="col-head">{html.escape(target)} '
             f'<span>smell={st_smell} cv={st_cv} spk={st_spk}</span></div>'
-            f'<pre>{_highlight_html(p["resp_target"], mode=item_mode)}</pre></div>'
+            f'<pre>{_highlight_html(p["resp_target"], mode=item_mode, prev_user_prompt=p.get("prompt") or "")}</pre></div>'
             f"</div></article>"
         )
 
@@ -328,6 +330,7 @@ mark.hl-brake {{ background:#6b21a8; color:#f3e8ff; padding:0 2px; border-radius
     <button class="active" data-filter="all">All ({len(pairs)})</button>
     <button data-filter="reg">Regressions ({len(reg_ids)})</button>
     <button data-filter="academic_punct">Academic Punct</button>
+    <button data-filter="fabricated_stat">Fabricated Stat</button>
     <button data-filter="overcorrection">Overcorrection</button>
     <button data-filter="judge_hard_veto">Hard Veto</button>
     <button data-filter="flipped_regressed">Flipped</button>
@@ -374,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--results", type=Path, required=True, help="Path to results.jsonl")
     p.add_argument("--judge", type=Path, default=None, help="Optional judge JSON produced by eval/judge.py")
     p.add_argument("--baseline", default="bare")
-    p.add_argument("--target", default="v08")
+    p.add_argument("--target", default="v092")
     p.add_argument("--out", type=Path, default=None, help="Output HTML path (default: sibling report.html)")
     p.add_argument("--export-regressions", type=Path, default=None, help="Optional JSONL path to export flagged regression items")
     args = p.parse_args(argv)

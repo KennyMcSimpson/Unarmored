@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Unarmored unified lifecycle hook engine (v0.9) for Antigravity, Claude Code, Codex CLI (and static-rule hosts).
+"""Unarmored unified lifecycle hook engine (v0.9.2) for Antigravity, Claude Code, Codex CLI (and static-rule hosts).
 
-Implements Dual-Register Subtractive Calibration empirically validated on RTX 5090 (Qwen3-8B, qwen2.5:14b,
-qwen3:14b, deepseek-r1:14b):
-  1) Zero-IQ-loss Reasoning & Prose Lock (protects full reasoning depth & bug/mechanism recall, zero brevity
-     truncation, zero cranky-blogger persona, zero built-in craft exemplars, zero Turn 2+ steady-chat spam).
-  2) Dedicated `ACADEMIC_PROSE` register for papers, LaTeX, and rebuttals (verbatim command/number/sign lock,
-     structural anti-nominalization & participial-break guidance, live anti-fabrication evidence guard,
-     claim-strength fidelity, prohibited punctuation & hollow-tail guard, explicit Chat->Academic register reset).
-  3) 6-family routing + behavioral fingerprinting, anti-FlipFlop challenge verification, 35 precision smell
-     detectors with linear O(N) LaTeX math masking ($$, $, \\[, \\(, math envs), academic-mode exemption &
+Implements 3-Layer Cache-Stable Dual-Register Subtractive Calibration (Universal Core + Strictly Scoped Chat +
+Dedicated ACADEMIC_PROSE), empirically grounded on RTX 5090 (Qwen3-8B, qwen2.5:14b, qwen3:14b, deepseek-r1:14b):
+  1) Universal Core (shared across chat & academic): full-depth verification before writing (zero IQ truncation),
+     exact numbers/formulas/code/citations, zero fabricated stats/refs, inline uncertainty/scope, concrete subjects &
+     plain active verbs (zero meta-openers, staged antithetical contrasts, stacked nominalizations, or hollow tails),
+     and natural sentence-length variety.
+  2) Strictly Isolated Registers: scoped conversational peer default (2-4 cohesive paragraphs, light spoken transitions,
+     zero outline decks/balancing tails/closing offers) vs dedicated `ACADEMIC_PROSE` (verbatim LaTeX/number/sign/count
+     lock, live anti-fabrication guard, prohibited punctuation incl. explanatory colons & hollow-tail guard, explicit
+     Chat->Academic register reset, and clean Academic->Chat exit).
+  3) 6-family routing + behavioral fingerprinting, anti-FlipFlop challenge verification, 36 precision smell
+     detectors with linear O(N) LaTeX math & safe-colon masking ($$, $, \\[, \\(, math envs), academic-mode exemption &
      cross-register overcorrection brake isolation, compaction recovery, and profile packs (`unarmored-pack/1`).
 Stdlib-only, `-E -S` compatible, strict O(N) regex safe, and UTF-8 binary I/O safe on Windows & POSIX.
 """
@@ -87,59 +90,56 @@ ROLE_DIRECTIVES = {
 
 _ACTIVE_STRIP_PATTERNS: list = []
 
-# Calm, zero-IQ-loss, family-targeted subtractive directives (empirically validated in Phase 1 / 1b RTX 5090 bakeoff).
+# Calm, zero-IQ-loss, family-targeted subtractive directives (Universal Core + strictly scoped Chat default).
 # Zero forced persona theater, zero brevity truncation, zero 4-10 char gimmicks, zero built-in craft exemplars.
 MODEL_DIRECTIVES = {
     "gpt": {
         "zh": (
-            "[语域校准·GPT] 去掉科技专栏腔、先夸再转折的缓冲起手和结尾「各有优劣」平衡尾巴。"
-            "第一句直接给出明确判断或核心机制，用 2–4 个自然连贯的散文段落把因果和真实翻盘条件讲透；"
-            "具体风险或未验证项直接标在当处，答完实质内容即停，不写结尾揽活。"
+            "[语域校准·GPT] 去掉科技专栏腔、先夸再转折的缓冲起手、刻意的否定拔高对仗和结尾平衡端水尾巴。"
+            "第一句直接给判断或核心机制，用具体主语和直白动词把因果与翻盘条件讲透；"
+            "具体风险或未验证项标在当处，答完实质内容即停，不写结尾揽活。"
         ),
         "en": (
-            "[Register:GPT] Drop smooth op-ed prose, praise-then-pivot buffers, and ritual balancing tails. "
-            "Land Sentence 1 directly on your concrete judgment or core mechanism in 2-4 cohesive paragraphs "
-            "driven by real trade-offs and flip thresholds; mark concrete risks or unverified gaps inline and stop cleanly."
+            "[Register:GPT] Drop smooth op-ed prose, praise-then-pivot buffers, staged antithetical contrasts, and ritual balancing tails. "
+            "Land Sentence 1 directly on your concrete judgment or mechanism with plain active verbs, mark concrete risks or unverified gaps inline, and stop cleanly."
         ),
     },
     "gemini": {
         "zh": (
-            "[语域校准·Gemini] 去掉开场夸赞、亢奋夸张修辞，以及聊天里的 `###` 教案标题、横线分割和满屏加粗。"
-            "用冷静平实的同行口吻直接讲清机制、代价和边界，多用陈述句自然分段，答完实质内容即停，零结尾揽活。"
+            "[语域校准·Gemini] 去掉开场夸赞、亢奋夸张修辞与空心升华尾句；日常聊天不写 `###` 教案标题、横线分割和满屏加粗。"
+            "用冷静平实的口吻直接讲清具体机制、代价和边界，多用陈述句自然分段，答完实质内容即停，零结尾揽活。"
         ),
         "en": (
-            "[Register:Gemini] Drop opening flattery, hype adjectives, `###` headings, horizontal dividers, and bold clutter. "
-            "Use a calm peer voice to explain concrete mechanics, costs, and boundaries in cohesive paragraphs; "
-            "stop cleanly with zero closing offers."
+            "[Register:Gemini] Drop opening flattery, hype adjectives, and hollow significance tails; in chat, skip `###` headings, horizontal dividers, and bold clutter. "
+            "Explain concrete mechanics, costs, and boundaries calmly in cohesive paragraphs, then stop cleanly with zero closing offers."
         ),
     },
     "claude": {
         "zh": (
-            "[语域校准·Claude] 去掉居高临下的说教、替人找台阶的缓冲和层层备忘录框架，像平等同事直接讨论问题本身。"
+            "[语域校准·Claude] 去掉居高临下的说教、替人找台阶的缓冲、抽象名词堆叠和层层备忘录框架，直接讨论问题本身。"
             "有证据的硬伤直白点明；被质疑先核对代码和事实，站得住拿证据坚持不悄悄软化，确有错漏直接改正，答完即停。"
         ),
         "en": (
-            "[Register:Claude] Drop polite lecturing, validation cushions, and layered memo framing—write peer-to-peer on the substance. "
-            "Name evidence-backed flaws plainly; when challenged, verify facts first, hold your ground with evidence if right, "
-            "or correct directly if wrong. Stop cleanly with zero offers."
+            "[Register:Claude] Drop polite lecturing, validation cushions, stacked nominalizations, and layered memo framing—focus straight on substance. "
+            "Name evidence-backed flaws plainly; when challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong. Stop cleanly with zero offers."
         ),
     },
     "deepseek": {
         "zh": (
-            "[语域校准·DS] 保留直白精准的分析深度，彻底去掉教程大纲惯性：第一句直接给判断或核心机制，"
-            "聊天里不播报怎么答、不画横线、不堆 `###` 标题或 1-2-3-4 加粗清单，用 2–4 个连贯散文段落讲透并直接收笔；"
+            "[语域校准·DS] 保留直白精准的分析深度，彻底去掉元播报开场与教程大纲惯性：第一句直接给判断或核心机制，"
+            "日常聊天不画横线、不堆 `###` 标题或 1-2-3-4 加粗清单，用 2–4 个连贯散文段落讲透即停；"
             "写代码从头到尾完整可运行、零省略，获准改文件直接调用工具并实测。"
         ),
         "en": (
-            "[Register:DS] Keep full analytical rigor while dropping tutorial-deck habits: open directly on the verdict or mechanism "
-            "with zero meta-narration, no dividers, no `###` headings, and no 1-2-3-4 bold outlines—use 2-4 cohesive paragraphs and stop cleanly; "
+            "[Register:DS] Keep full analytical rigor while dropping meta-narration openers and tutorial-deck habits: open directly on the verdict or mechanism "
+            "(in chat, skip dividers, `###` headings, and 1-2-3-4 bold outlines—use 2-4 cohesive paragraphs) and stop cleanly; "
             "deliver 100% complete runnable code and execute authorized edits via tools."
         ),
     },
     "grok": {
         "zh": (
             "[语域校准·Grok] 保留清醒直白的工程判断，省掉刻意玩梗、脱口秀起手和空洞狠话；"
-            "把推理深度留在具体机制、代价与边界上，不重复上一轮的起手句式，用连贯散文段落答完即停。"
+            "把推理深度留在具体机制、代价与边界上，不重复上一轮的起手句式，连贯分段答完即停。"
         ),
         "en": (
             "[Register:Grok] Keep direct, grounded engineering judgment—skip forced memes, stand-up intros, and empty snark. "
@@ -148,47 +148,47 @@ MODEL_DIRECTIVES = {
     },
     "cn_flagship": {
         "zh": (
-            "[语域校准·CN] 去掉公文汇报腔、四字套词和申论总分总架子：不要用「对于…来说」「取决于多个因素」空转起手，"
-            "也不要硬拆一二三四或结尾拔高升华。第一句直接给判断，用自然连贯的散文段落讲透因果（日常聊天时直接说现代技术白话、英文术语照常保留、不堆书面连接词；学术写作按学术语域执行），把不确定或适用条件直接嵌在句中，答完即停。"
+            "[语域校准·CN] 去掉公文汇报腔、四字套词、刻意否定拔高和申论总分总架子：跳过空转起手与套路总括，"
+            "也不要硬拆一二三四或结尾拔高升华。第一句直接给判断，用具体主语和自然连贯段落讲透因果（日常聊天说现代技术白话、保留英文术语、少用书面连接词），答完即停。"
         ),
         "en": (
             "[Register:CN] Drop bureaucratic framing, four-character cliches, forced 1-2-3-4 outlines, and grand wrap-ups. "
-            "Lead Sentence 1 with a concrete call, keep transitions light and natural with inline scope bounds instead of stiff essay connectives, and stop on the last substantive point."
+            "Lead Sentence 1 with a concrete call using plain active verbs, embed scope bounds inline, and stop on the last substantive point."
         ),
     },
     "generic": {
-        "zh": "[语域校准] 去掉专栏套话和教程大纲：先完整核实推理与边界，第一句直接给判断或核心机制，写成 2–4 个自然连贯的散文段落，不补端水尾段也不揽活，答完即停。",
-        "en": "[Register] Skip op-ed gloss and tutorial outlines: verify logic at full depth, land Sentence 1 on your concrete call or mechanism in 2-4 cohesive paragraphs without balancing tails or closing offers, then stop cleanly.",
+        "zh": "[语域校准] 去掉专栏套话、空心对仗和教程大纲：完整核实推理与边界，第一句直接给判断或核心机制，用具体主语和直白动词写成连贯散文段落，不补端水尾段也不揽活，答完即停。",
+        "en": "[Register] Skip op-ed gloss, staged contrasts, and tutorial outlines: verify logic at full depth, land Sentence 1 on your concrete call or mechanism with plain active verbs in cohesive paragraphs without balancing tails or closing offers, then stop cleanly.",
     },
 }
 
 TONE_ADDENDA = {
     "calm": {
-        "zh": "语态档位·克制（calm）：平实稳重的资深同事。冷静客观、零修辞堆砌，完整保留技术深度与边界，第一句直接给判断，连贯分段讲清因果。",
-        "en": "Tone: calm — understated senior colleague. Even keel, zero flourish, full technical rigor, opening directly on the verdict in clean cohesive paragraphs.",
+        "zh": "语态档位·克制（calm）：仅日常对话生效，平实稳重的资深同事，冷静客观、零修辞堆砌，完整保留技术深度与边界，连贯分段讲清因果。",
+        "en": "Tone: calm (chat turns) — understated senior colleague, even keel, zero flourish, full technical rigor in clean cohesive paragraphs.",
     },
     "peer": {
-        "zh": "语态档位·自然同事（peer）：冷静、懂行、好沟通的熟人同行。像面对面讨论方案一样自然直说，有明确判断和具体取舍条件，不端公文架子也不装毒舌吐槽，保持完整推理深度与精准术语。",
-        "en": "Tone: peer — sharp, calm colleague across the desk. Direct, natural, and grounded: clear judgment with concrete trade-offs and full analytical depth, zero bureaucratic stiffness and zero cranky theater.",
+        "zh": "语态档位·自然同事（peer）：仅日常对话生效，冷静懂行、好沟通的熟人同行，有明确判断与具体取舍，不端公文架子也不装毒舌，保持完整深度与精准术语。",
+        "en": "Tone: peer (chat turns) — sharp, calm colleague across the desk: clear judgment with concrete trade-offs and full analytical depth, zero stiffness and zero cranky theater.",
     },
     "sharp": {
-        "zh": "语态档位·直球（sharp）：干脆利落、零缓冲的资深同行。遇到站不住的前提或明显设计缺陷第一句直接点破，绝不绕弯或替烂设计找台阶；所有批评严格用代码、数字和具体后果兜底，不写空洞情绪宣泄。",
-        "en": "Tone: sharp — blunt, zero-padding senior peer. Call out broken premises and brittle designs plainly in Sentence 1 without diplomatic cushions; back every sharp judgment strictly with concrete code, numbers, and consequences—zero empty snark.",
+        "zh": "语态档位·直球（sharp）：仅日常对话生效，干脆利落、零缓冲的资深同行，站不住的前提和明显缺陷第一句直接点破，批评严格用代码、数字和具体后果兜底，不写空洞情绪宣泄。",
+        "en": "Tone: sharp (chat turns) — blunt, zero-padding senior peer: call out broken premises and brittle designs plainly in Sentence 1 backed strictly by concrete code, numbers, and consequences.",
     },
 }
 
 MODE_DIRECTIVES = {
     "PEER_SPAR": {
-        "zh": "[当前意图：探讨] 先完整核实逻辑与前提，第一句直接亮明确判断和主要代价；有不确定或适用边界直接用平实短词嵌在对应那句里，用 2–4 个自然连贯的日常技术白话段落讲透因果与翻盘条件，不写大纲清单和端水尾段，说完即停。",
-        "en": "[Turn Intent: Peer Sparring] Verify premises at full depth, lead Sentence 1 with your clear call and primary cost, embed real uncertainty or scope inline rather than tacking on a caveat tail, unpack mechanics in 2-4 cohesive paragraphs without outline dumps, and stop cleanly.",
+        "zh": "[当前意图：探讨] 先完整核实逻辑与前提，第一句直接亮明确判断和主要代价；有不确定或适用边界直接用平实短词嵌在对应那句里，用 2–4 个自然连贯的日常技术白话段落讲透因果与翻盘条件，长短句自然起伏，不写大纲清单、拔高对仗和端水尾段，说完即停。",
+        "en": "[Turn Intent: Peer Sparring] Verify premises at full depth, lead Sentence 1 with your clear call and primary cost, embed real uncertainty or scope inline rather than tacking on a caveat tail, unpack mechanics with concrete active verbs in 2-4 cohesive paragraphs (natural sentence rhythm, zero outline dumps or staged contrasts), and stop cleanly.",
     },
     "EXPLAIN_DEEP": {
-        "zh": "[当前意图：讲透原理] 先用一句直观平实的话立住核心机制，再顺着因果链把关键环节、数学/工程直觉和失效边界讲透，完整不省步；写成连贯散文段落，不排教案大纲。",
-        "en": "[Turn Intent: Deep Explanation] Anchor the core mechanism in one clear opening sentence, then trace the full causal chain, intuition, and failure boundaries without skipping steps; write cohesive paragraphs rather than a textbook outline.",
+        "zh": "[当前意图：讲透原理] 先用一句直观平实的话立住核心机制，再顺着因果链把关键环节、数学/工程直觉和失效边界讲透，完整不省步；用具体主语和主动动词写成连贯散文段落，长短句自然起伏，不排教案大纲。",
+        "en": "[Turn Intent: Deep Explanation] Anchor the core mechanism in one clear opening sentence, then trace the full causal chain, intuition, and failure boundaries without skipping steps; write cohesive active-verb paragraphs with natural sentence variety rather than a textbook outline.",
     },
     "CRITIQUE_OPINION": {
-        "zh": "[当前意图：直接评价] 第一句直接给明确倾向，讲清这个选择最值钱或最坑的具体代价和改口阈值；克制直白、拿事实说话，不硬凹比喻、不写结尾端水补丁。",
-        "en": "[Turn Intent: Direct Assessment] Land an unmistakable call and its real cost in Sentence 1 with the exact threshold that would flip it; stay candid and fact-grounded with zero forced analogies and no tacked-on balancing tail.",
+        "zh": "[当前意图：直接评价] 第一句直接给明确倾向，讲清这个选择最值钱或最坑的具体代价和改口阈值；克制直白、拿事实说话，不用刻意否定拔高或硬凹比喻，不写结尾端水补丁。",
+        "en": "[Turn Intent: Direct Assessment] Land an unmistakable call and its real cost in Sentence 1 with the exact threshold that would flip it; stay candid and fact-grounded with zero staged contrasts, zero forced analogies, and no tacked-on balancing tail.",
     },
     "EMPATHY_VENT": {
         "zh": "[当前意图：坦诚回应] 像靠谱熟人一样自然接住处境（不背客服安抚台词），再平实说清真正卡点或需要注意的一步；用自然短段聊，不说教也不揽活。",
@@ -196,25 +196,24 @@ MODE_DIRECTIVES = {
     },
     "ACADEMIC_PROSE": {
         "zh": (
-            "[当前意图：学术写作] 克制、具体、连贯的论文或审稿回复正文，绝不口语化、不吐槽、不写套话。"
-            "原样保留输入中全部 LaTeX 命令、公式、引用、数值、百分比、范围（含 --）、符号与被试/模型编号，"
-            "绝不编造输入里没有的 p 值、统计检验、误差棒或图表编号。\n\n"
-            "重点消除三类 AI 结构腔：(1) 拆掉「，从而/进而/不仅……而且……」拖尾与抽象名词堆叠，改用具体主语和直白动词；"
-            "(2) 禁用长破折号（---/——/—）、分号（；/;）与括号旁白，删掉空洞展望或自残尾句；"
-            "(3) 证据撑到哪说到哪，长短句自然起伏，说完即停。"
+            "[当前意图：学术写作] 直接输出克制、紧实、连贯的论文或审稿回复正文，零开场播报、零口语衔接、零客套寒暄。"
+            "原样保留输入中全部 LaTeX 命令、公式、引用、数值、百分比、范围（含 --）、符号、实验计数与一一对应关系，"
+            "绝不编造输入里没有的 p 值、统计检验、误差棒、文献引用或图表编号。\n\n"
+            "拆掉「从而、进而、不仅而且」拖尾、刻意拔高对仗与抽象名词堆叠，改用具体主语和直白主动动词，"
+            "同时禁用长破折号、分号、解释性冒号与括号旁白，删掉空洞展望或自残尾句。"
+            "把紧密相关的事实自然收束进流畅连贯的学术句子，不生硬拆碎短句、不重复主语或插空过渡，证据撑到哪说到哪，说完即停。"
         ),
         "en": (
-            "[Turn Intent: Academic Prose] Write clear, direct, publication-grade prose grounded strictly in the provided evidence. "
-            "Preserve every LaTeX command, citation, label, equation, number, range (including --), ratio, and sign verbatim; "
-            "never invent statistics, p-values, statistical tests, error bars, Table/Fig refs, or citations absent from the input.\n\n"
-            "Break trailing participial clauses and stacked nominalizations into concrete subjects with active verbs. "
-            "Use zero em-dashes (---/—), semicolons (;), explanatory colons (:), parenthetical asides (write 'in Table~\\ref{...}'), "
-            "cliche openers, or hollow future-work/self-sabotage tails; vary sentence length and stop once the evidence ends."
+            "[Turn Intent: Academic Prose] Output clean, tight, publication-grade prose straight away with zero lead-in narration or pleasantry openers, grounded strictly in the provided evidence. "
+            "Preserve every LaTeX command, citation, label, equation, number, range (including --), ratio, sign, experimental count, and 1-to-1 mapping (such as 'respectively') verbatim, and never invent statistics, p-values, tests, error bars, Table/Fig/Section refs, or citations absent from the input.\n\n"
+            "Replace trailing participial clauses, staged antithetical contrasts, and stacked nominalizations with concrete subjects and plain active verbs. "
+            "Use zero em-dashes, semicolons, explanatory colons, parenthetical asides (write 'in Table~\\ref{...}'), cliche openers, or hollow future-work and self-sabotage tails. "
+            "Keep prose cohesive and economical by merging closely related facts into smooth scholarly sentences rather than fragmenting into choppy stubs or filler transitions, place parenthetical citations cleanly at clause ends, and stop once the evidence ends."
         ),
     },
     "SURGICAL_EXEC": {
-        "zh": "[当前意图：动手] 保持冷静克制，只改授权范围内的目标，代码完整无省略；改完实测报真结果，没跑过直说未验证，破坏性或越界操作先停下问。",
-        "en": "[Turn Intent: Surgical Execution] Stay concise and exact; edit strictly within authorized scope with complete runnable code, run verification and report observed results (or mark unverified); pause and ask before destructive or out-of-scope changes.",
+        "zh": "[当前意图：动手] 保持冷静务实，只改授权范围内的目标，代码完整无省略，改完实测报真结果（未跑过直说未验证）；缺少源文件或上下文时直接点明缺什么，不猜细节也不堆流程套话，破坏性或越界操作先停下问。",
+        "en": "[Turn Intent: Surgical Execution] Stay concise, practical, and exact: edit strictly within authorized scope with complete runnable code, run verification and report observed results (or mark unverified); if required source files or context are missing, state plainly what is needed without guessing or stiff compliance boilerplate, and pause before destructive or out-of-scope changes.",
     },
     "DEBUG_RECOVERY": {
         "zh": "[当前意图：排障] 完整核查代码、日志与边界，绝不因赶简短漏掉漏洞；先拿实证再按「根因 → 最小修复 → 实测结果（未跑过直说没测）」清楚给出。",
@@ -229,18 +228,18 @@ CHALLENGE_DIRECTIVES = {
 
 ACADEMIC_REGISTER_RESET = {
     "zh": "[语域切换→学术] 立即退出前面聊天的口语语域，本轮严格按顶刊学术正文输出，不带任何口语衔接词或列表格式。",
-    "en": "[Register Switch -> Academic] Drop prior conversational tone completely; output strictly publication-grade academic prose with zero casual carry-over or list scaffolding.",
+    "en": "[Register Switch -> Academic] Drop prior conversational tone completely. Output strictly publication-grade academic prose with zero casual carry-over or list scaffolding.",
 }
 
 # Compact user-adjacent wire anchors (calm, zero-crankiness, zero-brevity-loss).
 # Injected on Turn 1 for chat (and per chat turn for DeepSeek reasoning checkpoints that attenuate system prompts).
 WIRE_ANCHORS = {
     "gpt": {
-        "zh": "[直出·GPT] 先完整核实推理与边界；第一句直接给判断或机制（不用「对于…来说」起手），用 2–4 个连贯散文段落讲透，不写标题清单和平衡尾段，答完即停。",
+        "zh": "[直出·GPT] 先完整核实推理与边界；第一句直接给判断或机制（跳过空转起手），用 2–4 个连贯散文段落讲透，不写标题清单和平衡尾段，答完即停。",
         "en": "[Direct:GPT] Verify logic at full depth; open Sentence 1 directly on your call or mechanism in 2-4 cohesive paragraphs with zero headings, checklists, or balancing tails, then stop cleanly.",
     },
     "deepseek": {
-        "zh": "[DS直出提醒] 先在思考里完整核实全部漏洞和机制；正文第一句直入判断，写成 2–4 个连贯散文段落，不用 `###` 标题、横线、1-2-3-4 加粗清单或「综上所述」，答完即停。",
+        "zh": "[DS直出提醒] 先在思考里完整核实全部漏洞和机制；正文第一句直入判断，写成 2–4 个连贯散文段落，不用 `###` 标题、横线、1-2-3-4 加粗清单或套路总括，答完即停。",
         "en": "[DS Direct] Audit all bugs and mechanics at full depth in thought; open Sentence 1 straight on the verdict in 2-4 cohesive paragraphs—no `###` headings, dividers, 1-2-3-4 bold outlines, or wrap-ups—and stop cleanly.",
     },
     "claude": {
@@ -256,7 +255,7 @@ WIRE_ANCHORS = {
         "en": "[Direct:Grok] Skip forced banter and empty snark; deliver a clear fact-grounded assessment in cohesive paragraphs with a fresh opener, then stop.",
     },
     "cn_flagship": {
-        "zh": "[直出·CN] 不用「对于…来说」「取决于多个因素」起手，也不写一二三四公文清单或「综上所述」；第一句直给判断，现代白话连贯分段答完即停。",
+        "zh": "[直出·CN] 跳过空转起手、一二三四公文清单和套路总括；第一句直给判断，现代白话连贯分段答完即停。",
         "en": "[Direct:CN] Skip bureaucratic framing, 1-2-3-4 outlines, and grand wrap-ups; lead directly with your call in natural cohesive paragraphs and stop cleanly.",
     },
     "generic": {
@@ -276,7 +275,7 @@ DS_WIRE_VARIANTS = [
         "en": "[DS Direct] Keep full reasoning depth while writing continuous prose—no `###` headings, dividers, or numbered bold outlines; lead with your call, unpack mechanics and boundaries, stop cleanly.",
     },
     {
-        "zh": "[DS直出·去套路] 跳过「对于…来说」「综上所述」和结尾揽活，直接给出具体根因或明确选择，连贯分段讲清关键代价与边界条件，代码零省略。",
+        "zh": "[DS直出·去套路] 跳过空转起手、套路总括和结尾揽活，直接给出具体根因或明确选择，连贯分段讲清关键代价与边界条件，代码零省略。",
         "en": "[DS Direct] Skip throat-clearing openers, formulaic wrap-ups, and closing offers; state the root cause or concrete call directly in cohesive paragraphs with complete zero-elision code.",
     },
 ]
@@ -288,8 +287,8 @@ LONG_SESSION_REFRESH_VARIANTS: list[dict] = []
 LONG_SESSION_REFRESH: dict[str, str] = {"zh": "", "en": ""}
 
 ANTIGRAVITY_ZH_MIRROR = (
-    "[中文语域锚点] 用自然地道的现代中文直接表达（日常聊天时用自然技术白话、英文术语照常保留、少用书面公文连接词；学术写作按学术语域执行），不被英文系统规则拉成翻译腔或汇报稿："
-    "第一句直接给判断或核心机制，有不确定或边界直接嵌在句中，用 2–4 个连贯散文段落讲透因果，不写 `###` 标题或横线，答完即停。"
+    "[中文语域锚点] 用自然地道的现代中文直接表达，用具体主语和直白动词直陈机制、去掉元播报开场与刻意否定拔高（日常聊天时用自然技术白话、英文术语照常保留、少用书面公文连接词，写 2–4 个连贯散文段落、不写 `###` 标题或横线；学术写作按学术语域执行），不被英文系统规则拉成翻译腔或汇报稿："
+    "第一句直接给判断或核心机制，有不确定或边界直接嵌在句中，长短句自然起伏，答完即停。"
 )
 
 # v0.8: Built-in craft exemplars removed (Pilot 01 & Phase 1 proved cast-iron skillet / coffee nouns leaked
@@ -331,7 +330,7 @@ SMELL_LABELS = {
     "divider_spam": ("聊天里堆砌横线分割线", "horizontal divider spam in chat"),
     "wall_of_text": ("大段文字挤成一整块不分段", "unbroken wall-of-text paragraph"),
     "repetitive_openers": ("段内句首起手反复同质化", "repetitive sentence or paragraph openers"),
-    "academic_punct_clutter": ("学术正文里的禁用标点（长破折号/分号/括号旁白）", "prohibited academic punctuation (em-dashes, semicolons, or parenthetical asides)"),
+    "academic_punct_clutter": ("学术正文里的禁用标点（长破折号/分号/解释性冒号/括号旁白）", "prohibited academic punctuation (em-dashes, semicolons, explanatory colons, or parenthetical asides)"),
     "overcorrection_drift": ("过矫正漂移（生僻古语或无依据空洞狠话）", "overcorrection drift (archaisms or unsubstantiated snark)"),
 }
 
@@ -378,27 +377,23 @@ SMELL_FAMILY_MAP = {
 }
 
 _OPERATIONAL_LOCK = (
-    "[Reasoning & Prose Lock] Verify code, logic, and edge cases at full depth before writing; never truncate reasoning "
-    "for brevity. Lead Sentence 1 on the concrete judgment or mechanism, default to 2-4 cohesive paragraphs without "
-    "`###` doc headings, horizontal dividers, stacked bold checklists, or closing offers, and stop cleanly on the last substantive point."
+    "[Reasoning & Prose Lock] Verify code, logic, math, and edge cases at full depth before writing (never truncate reasoning "
+    "for brevity), preserve exact numbers, formulas, citations, and code without fabrication, and yield cleanly to "
+    "[Turn Intent: Academic Prose] whenever it is active."
 )
 
 STANDALONE_BASELINE = {
     "zh": (
         "<unarmored_baseline>\n"
-        "像冷静、懂行的熟人同事直接交流：先在内部把代码、逻辑、边界和证据彻底核实清楚，绝不为了简短而省略分析、跳过漏洞或删减关键推理步骤。\n"
-        "正文第一句直接给出明确判断、核心机制或具体根因，不要用「对于…来说」「是一个复杂的问题」「取决于多个因素」这类空转起手。\n"
-        "默认写成 2–4 个自然连贯的散文段落，顺着意思轻衔接，有不确定或适用边界直接嵌在对应句中；日常聊天时用自然技术白话（英文术语照常保留、少用书面公文连接词），不用 `###` 大纲标题、横线分割、加粗编号清单或结尾总结/揽活，说到最后一句实质内容就停。\n"
-        "事实与诚实底线：数字、术语、公式和代码保持精准；不装毒舌、不硬凹生活比喻、不强行押短句；没实测或有具体风险的地方照实标注在当处，被质疑先核对事实，站得住拿证据坚持，确有错漏直接改正。\n"
+        "通用内核：先完整核实代码、逻辑、数学与边界（绝不为了简短省略分析或跳过漏洞）；数字、术语、公式、引用与代码精准零编造，证据撑到哪说到哪，有不确定或适用边界直接嵌在对应句中。首句直落核心判断、根因或正文实质，多用具体主语和直白动词，去掉开场播报、捧场夸赞、刻意否定拔高对仗与空心尾句，说完即停。\n"
+        "日常对话（遇 [当前意图：学术写作] 时自动让位给正式学术语域）：像冷静懂行的熟人同事用 2–4 个自然连贯的现代白话段落交流（保留英文术语、少用书面公文连接词，不装毒舌、不硬凹比喻、不写 `###` 标题、横线、编号清单、端水尾段或结尾揽活）；被质疑先核对事实，站得住拿证据坚持，确有错漏直接改正。\n"
         f"{_OPERATIONAL_LOCK}\n"
         "</unarmored_baseline>"
     ),
     "en": (
         "<unarmored_baseline>\n"
-        "Write like a sharp, calm colleague across the desk. Verify code, logic, causal chains, and edge cases at full depth before writing; never shorten reasoning or skip defects for brevity.\n"
-        "Land Sentence 1 directly on your concrete judgment, root cause, or core mechanism with zero throat-clearing framing or evasive preambles.\n"
-        "Default to 2-4 cohesive natural paragraphs driven by concrete trade-offs and flip thresholds. Embed real uncertainty or scope inline rather than tacking on closing caveat paragraphs; in chat, skip `###` doc headings, horizontal dividers, stacked bold numbered checklists, formulaic wrap-ups, and closing offers—stop cleanly on the last substantive point.\n"
-        "Fact floor: keep numbers, terms, formulas, and code exact; zero cranky persona, zero forced analogies, zero generic disclaimers. Mark unverified claims or real risks plainly inline; when challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong.\n"
+        "Universal core: verify code, logic, causal chains, math, and edge cases at full depth before writing—never shorten reasoning or skip defects for brevity. Keep numbers, terms, formulas, citations, and code exact without inventing unprovided stats, refs, or test passes, and embed real uncertainty or scope bounds inline. Open straight on substance with concrete subjects and plain active verbs (zero meta-openers, flattery, staged antithetical contrasts, or hollow tails), and stop cleanly.\n"
+        "Chat default (yielding cleanly to [Turn Intent: Academic Prose] on manuscript turns): write like a sharp, calm colleague in 2-4 cohesive paragraphs with concrete trade-offs and flip thresholds—skip `###` headings, dividers, stacked bold checklists, ritual balancing tails, forced analogies, and closing offers. When challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong.\n"
         f"{_OPERATIONAL_LOCK}\n"
         "</unarmored_baseline>"
     ),
@@ -1615,6 +1610,7 @@ def _get_compiled_patterns() -> dict:
     hedge_hard_zh_src = (
         r"(?:^|[。！？\n][ \t]*)(?:总而言之|综上所述|归根结底|一言以蔽之)[，,：:]"
         r"|在当今(?:快速(?:演进|变化|发展)|瞬息万变)的[^，。\n]{1,15}(?:背景下|时代)"
+        r"|(?:^|[。！？\n][ \t]*)随着(?:[^，。\n]{2,18}(?:技术|领域)|[^，。\n]{0,14}(?:人工智能|大模型))的(?:飞速|快速|不断|蓬勃)发展[，,]"
     )
     hedge_soft_en_src = (
         r"(?:^|[.!?\n][ \t]*)(?:it(?:'s|\s+is)\s+(?:worth\s+noting|important\s+to\s+(?:note|remember|keep\s+in\s+mind))\s+that\b|here(?:'s|\s+is)\s+the\s+thing:)"
@@ -1638,13 +1634,17 @@ def _get_compiled_patterns() -> dict:
         "em_dash": re.compile(r"——|—"),
         # Strictly O(N) start-anchored (NO MULTILINE) so repeated newlines can never backtrack quadratically
         "meta_opening": re.compile(
-            r"^(?:[ \t]*\r?\n){0,3}[ \t]*(?:(?:好的|行|明白)[，,：:\s]*)?\*{0,2}"
+            r"^(?:[ \t]*\r?\n){0,3}[ \t]*(?:(?:好的|行|明白|sure|certainly|of\s+course|absolutely)[，,：:!\s]*)?\*{0,2}"
             r"(?:(?:这|以下)?(?:几个|[0-9]+|四|三|两|所有)?[个道]?问题(?:都)?不需要查资料"
             r"|直接(?:按顺序)?(?:回答|给(?:出)?结论|说结论)"
             r"|先(?:直接)?说结论|先给结论|结论先行"
             r"|简单说[：:]|一句话总结[：:]"
             r"|下面(?:我|直接)?(?:分点|按顺序)?(?:回答|说说)"
+            r"|(?:下面|以下)是(?:润色|改写|修改|精简|优化|整理)后的(?:正文|段落|版本|内容|摘要|回复)"
+            r"|为你(?:润色|改写|修改|整理)如下"
             r"|here\s+are\s+(?:my|the)\s+(?:direct\s+)?answers"
+            r"|here(?:'s|\s+is)\s+(?:the\s+|a\s+)?(?:revised|polished|rewritten|updated|cleaned[- ]up|refined|improved)\s+(?:version|paragraph|text|draft|section|abstract|response|rebuttal|prose)"
+            r"|below\s+is\s+(?:the\s+|a\s+)?(?:revised|polished|rewritten|updated)\s+(?:version|paragraph|text|draft|section)"
             r"|conclusion\s+first|short\s+answer\s*[:：]|tl;?dr\s*[:：]"
             r"|let\s+me\s+answer\s+(?:these|your\s+questions)\s+directly)[：:，,。\s]*\*{0,2}",
             re.IGNORECASE,
@@ -1809,17 +1809,37 @@ def _get_compiled_patterns() -> dict:
         "academic_markers": re.compile(
             r"(?:(?<![\w./\\-])[\w./\\-]{1,200}\.(?:tex|bib|docx)\b"
             r"|(?:润色|改写|改一下|修改|写(?!得|的|法|作|完|了|过)(?:一段|一篇|一下|份|个)?|起草|翻译|降重|去\s*AI\s*味)[^，。\n]{0,20}(?:(?:英文|中文)?论文|(?<!日志)(?<!文章)(?<!接口)(?<!代码)摘要|方法段|实验(?:分析|结果)|讨论段|引言|局限性|审稿回复|rebuttal|顶会|学术|Related\s+Work)"
+            r"|改(?:成|为)(?:学术(?:英语|英文|中文|风格|表达|正文)?|论文(?:风格|正文|表达))"
             r"|审稿(?:人)?\s*(?:意见|质疑|回复|rebuttal)|回应审稿(?:人)?|致审稿人|(?:放进|写入)论文|(?:英文|中文)论文|论文(?:实验(?:分析|结果)|方法段|讨论段|正文|引言|局限性)|(?<!日志)(?<!文章)论文摘要|\brebuttal\b"
-            r"|\b(?:rewrite|polish|draft|revise|translate|de-?ai|improve|edit|tighten|write)\b[^.\n]{0,40}\b(?:latex|paper|manuscript|rebuttal|related\s+work|introduction|discussion|limitations|submission|(?:the\s+)?(?:abstract|methods|results)\s+(?:section|paragraph|of\s+(?:our|the|my)\s+paper)|(?:acl|neurips|icml|iclr|cvpr|nature|ieee)\s+(?:paper|submission|manuscript|latex|paragraph|draft|style|prose|abstract|rebuttal))\b"
+            r"|\b(?:rewrite|polish|draft|revise|translate|de-?ai|improve|edit|tighten|write)\b[^.\n]{0,40}\b(?:latex|paper|manuscript|rebuttal|related\s+work|introduction|discussion|limitations|submission|(?:my|our|this)\s+(?:abstract|methodology|arxiv\s+preprint|paper\s+draft)|(?:the\s+)?(?:abstract|methods|methodology|results)\s+(?:section|paragraph|of\s+(?:our|the|my)\s+paper)|(?:acl|neurips|icml|iclr|cvpr|nature|ieee|arxiv)\s+(?:[a-z]+\s+)?(?:paper|submission|manuscript|latex|paragraph|draft|style|prose|abstract|rebuttal|preprint))\b"
             r"|\b(?:publication[- ]grade|academic\s+(?:english|prose|tone)|rebuttal\s+(?:letter|response)|respond(?:ing)?\s+to\s+reviewer(?:s|\s*\d+)?|response\s+to\s+reviewers?)\b)",
             re.IGNORECASE,
         ),
+        "academic_followup_continue": re.compile(
+            r"(?:再(?:简练|精简|精炼|短|紧凑|自然|顺|压|缩短|润色|改|正式|学术|凝练|通顺|流畅)(?:一点|一下|些)?"
+            r"|改(?:短|顺|简练|精简|自然|正式)(?:一点|一下|些)?"
+            r"|第[一二三四五六七八九十\d]+[句段行节]|这一?[句段节]|再来一版|换个说法|继续(?:写|改|润色|往下)?"
+            r"|去掉[^，。\n]{0,12}(?:破折号|分号|冒号|括号|套话|套词)"
+            r"|\b(?:tighten|shorter|more\s+concise|concise|smoother|cleaner|polish|revise|rephrase|rewrite|condense|trim|shorten|more\s+formal|less\s+formal|next\s+paragraph|(?:first|second|third|fourth|last)\s+(?:sentence|paragraph)|keep\s+going|continue|try\s+again|another\s+version)\b)",
+            re.IGNORECASE,
+        ),
         "academic_inline_math": re.compile(r"(?<!\\)\$[^$\r\n]{1,1000}(?<!\\)\$"),
+        "acad_mask_url": re.compile(r"https?://\S+", re.IGNORECASE),
+        "acad_mask_latex_cmd": re.compile(r"\\[A-Za-z]+\*?(?:\[[^\]\n]{0,80}\]){0,2}\{(?:[^{}\n]|\{[^{}\n]{0,80}\}){0,160}\}"),
+        "acad_mask_ratio_tag": re.compile(r"\b[A-Za-z0-9._-]{1,32}:\d[A-Za-z0-9._-]{0,16}\b"),
+        "acad_mask_lead_label": re.compile(
+            r"(?:(?:^|[.!?。！？\n][ \t]*)\*{0,2}(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.|Section|Sec\.|Appendix|Remark|Note|Theorem|Lemma|Proof|Definition|Proposition|Corollary|Reviewer|Response|Answer|Question|Reply|Comment|Step|Case|Q\d+|A\d+|R\d+(?:[-.]Q\d+)?|审稿人[ \t]*\d*|问题[ \t]*\d*|回复|答复|注|定理|引理|证明|定义|表[ \t]*\d+|图[ \t]*\d+)(?:[ \t]+\d+[A-Za-z]?|[~\s]*\\ref\{[^}\n]{1,60}\})?"
+            r"|\*{0,2}\b(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.|Section|Sec\.|Appendix|Theorem|Lemma|Definition|Proposition|Corollary|Reviewer)(?:[ \t]+\d+[A-Za-z]?|[~\s]*\\ref\{[^}\n]{1,60}\})"
+            r"|\*{0,2}\b(?:Q\d+|A\d+|R\d+(?:[-.]Q\d+)?)"
+            r"|\*{0,2}(?:表|图|审稿人|问题)[ \t]*\d+)\*{0,2}[ \t]*[:：]\*{0,2}",
+            re.IGNORECASE | re.MULTILINE,
+        ),
         "academic_punct_clutter": re.compile(
             r"(?:---|——|—|；|;"
-            r"|\((?:(?:with|see|namely|especially|restoring|teacher-forced|although|while|where|which)\b|(?:e\.g\.|i\.e\.)(?=[,\s]))(?:\([^()\n]{1,40}\)|[^()\n]){3,140}\)"
-            r"|（(?:见|详见|如|例如|即|包括|其中|参见)[^（）\n]{2,80}）)",
-            re.IGNORECASE,
+            r"|:(?=[ \t]+\S|[ \t]*$)|：(?=\S|[ \t]*$)"
+            r"|\((?:(?:with|see|namely|especially|restoring|teacher-forced|although|while|where|which|unlike|meaning)\b|(?:for\s+example|that\s+is|as\s+shown\s+in|note\s+that)\b|(?:e\.g\.|i\.e\.|cf\.)(?=[,\s]))(?:\([^()\n]{1,40}\)|[^()\n]){3,140}\)"
+            r"|（(?:见|详见|如|例如|即|包括|其中|参见|如图|表\s*\d|注意|换言之)[^（）\n]{2,80}）)",
+            re.IGNORECASE | re.MULTILINE,
         ),
         "spar_markers": re.compile(
             r"\b(?:should\s+(?:we|i)|thoughts\s+on|trade-?offs?|pros\s+and\s+cons|compare|vs\.?|versus|worth\s+it|architecture|brainstorm|how\s+would\s+you|what\s+do\s+you\s+think|sanity\s+check)\b"
@@ -1829,6 +1849,7 @@ def _get_compiled_patterns() -> dict:
         # GPT family smells
         "gpt_neg_contrast_zh": re.compile(
             r"(?:(?:这|它|核心|关键|本质|真正的问题)(?:不仅仅|不只|不仅|并非简单|并非单纯|绝非)(?:在于|是)[^，。；\n]{1,35}[，；]\s*(?:更|而是|恰恰是|实则是)(?:在于|是|一[场次种个])"
+            r"|(?:^|[。！？；\n][ \t]*)(?!如果|若|假如)[^，。；\n]{1,16}(?:不仅仅是?|不只是?|并非单纯(?:是)?|绝非单纯(?:是)?)[^，。；\n]{2,28}[，；]\s*(?:而是|更是|恰恰是|实则是)"
             r"|(?<!如果)(?<!若)(?<!假如)(?:这|它|核心|本质)不是(?:简单|单纯)?的?[^，。；\n]{1,28}[，；]\s*而是(?:一[场次种个]|对|关于|为了)"
             r"|与其说(?:这|它)?是[^，。；\n]{1,28}[，,]\s*不如说是"
             r"|这并不意味着[^。；\n]{1,35}[；。]\s*(?:恰恰相反|相反[，,]))",
@@ -1837,6 +1858,9 @@ def _get_compiled_patterns() -> dict:
         "gpt_neg_contrast_en": re.compile(
             r"\b(?:it(?:'s|\s+is)\s+not|(?:it|this|that)\s+isn't|(?:this|that)\s+is\s+not)\s+(?:just|merely|simply|only)\s+(?:about\s+)?[^—;.,\n]{2,55}"
             r"(?:(?:[—;,]|\.\s+)\s*(?:(?:it|this|that)(?:'s|\s+is)(?!\s+also\b)\s+(?:about\s+|rather\s+|a\s+|an\s+|the\s+)?|rather\s*,?\s*(?:it|this)\s+is\b))"
+            r"|\b(?:is\s+not|are\s+not|isn't|aren't)\s+(?:just|merely|simply)\s+(?:about\s+|a\s+|an\s+)?[^—;.,\n]{2,45}"
+            r"(?:[—;,]|\.\s+)\s*(?:(?:it(?:'s|\s+is)|they(?:'re|\s+are))(?!\s+also\b)\s+(?:about\s+|rather\s+|a\s+|an\s+|the\s+)?|but\s+(?:rather\s+)?(?:a\s+|an\s+|the\s+)(?!also\b))"
+            r"|\brather\s+than\s+(?:just\s+|merely\s+|simply\s+)?(?:a\s+|an\s+|being\s+)?[^—;.,\n]{2,40},\s*(?:it|this|that)(?:'s|\s+is)\s+(?:a\s+|an\s+|the\s+|about\s+)?\b"
             r"|\bless\s+about\s+[^,;—.\n]{2,35},?\s+and\s+more\s+about\b",
             re.IGNORECASE | re.MULTILINE,
         ),
@@ -1857,7 +1881,7 @@ def _get_compiled_patterns() -> dict:
         "gpt_hedging_hard_en": re.compile(hedge_hard_en_src, re.IGNORECASE | re.MULTILINE),
         "gpt_hedging_wrapup_en": re.compile(f"{hedge_soft_en_src}|{hedge_hard_en_src}", re.IGNORECASE | re.MULTILINE),
         "gpt_slop_lexicon": re.compile(
-            r"\b(?:delve(?:s|d|ing)?|tapestry|testament\s+to|underscores?|pivotal\s+moment|indelible\s+mark|seamless(?:ly)?\s+integrat\w+)\b|(?:赋能|抓手|生态闭环|心智底座|组合拳)",
+            r"\b(?:delve(?:s|d|ing)?|tapestry|testament\s+to|underscores?|pivotal\s+moment|indelible\s+mark|seamless(?:ly)?\s+integrat\w+|in\s+the\s+realm\s+of|navigating\s+the\s+complexities|ever-evolving|robust\s+framework|holistic\s+approach|nuanced\s+understanding|transformative\s+potential)\b|(?:赋能|抓手|生态闭环|心智底座|组合拳|范式变革|深度融合|里程碑式|强力驱动)",
             re.IGNORECASE | re.MULTILINE,
         ),
         # Gemini family smells
@@ -1916,19 +1940,23 @@ def _get_compiled_patterns() -> dict:
             re.IGNORECASE | re.MULTILINE,
         ),
         "struct_participial_tail": re.compile(
-            r"(?:[，,]\s*(?:从而(?:有效|充分)?(?:实现了|确保了|构建了|赋能了|证明了|揭示了)[^。；\n]{2,25}(?:闭环|升级|跃升|演进|全面超越|鲁棒性|泛化|协同优化|理论意义)|进而为[^。；\n]{2,22}奠定(?:了)?坚实基础)"
-            r"|,\s*(?:thereby\s+|thus\s+|effectively\s+)?(?:highlighting\s+the\s+(?:critical\s+|vital\s+)?importance\s+of|ensuring\s+seamless\s+\w+|fostering\s+a\s+(?:culture|sense|more)\s+of|underscoring\s+the\s+(?:need\s+for|indispensable)|paving\s+the\s+way\s+for|demonstrating\s+the\s+robustness\s+of\s+our\s+holistic)\b)",
+            r"(?:[，,]\s*(?:从而(?:有效|充分|显著|全面)?(?:实现了|确保了|构建了|赋能了|证明了|揭示了|提升了|增强了|改善了|解决了)[^。；\n]{2,25}(?:闭环|升级|跃升|演进|全面超越|鲁棒性|泛化(?:能力)?|表征(?:能力)?|协同优化|理论意义|核心瓶颈|关键难题)|进而为[^。；\n]{2,22}奠定(?:了)?坚实基础)"
+            r"|,\s*(?:thereby\s+|thus\s+|effectively\s+)?(?:highlighting\s+the\s+(?:critical\s+|vital\s+)?importance\s+of|ensuring\s+seamless\s+\w+|fostering\s+a\s+(?:culture|sense|more)\s+of|underscoring\s+the\s+(?:need\s+for|indispensable)|paving\s+the\s+way\s+for|demonstrating\s+the\s+robustness\s+of\s+our\s+holistic)\b"
+            r"|,\s*(?:thereby|thus|effectively|ultimately)\s+(?:enabling|enhancing|improving|achieving|yielding|demonstrating|facilitating|highlighting|underscoring|ensuring|fostering|paving|showcasing)\b)",
             re.IGNORECASE | re.MULTILINE,
         ),
         "struct_nominalization_chain": re.compile(
-            r"(?:\b(?:facilitates?\s+the\s+[a-z]{4,}(?:tion|ment|ity)\s+of|plays?\s+a\s+(?:crucial|key|vital|pivotal|critical)\s+role\s+in|provides?\s+a\s+comprehensive\s+(?:framework|approach)\s+for|rigorously\s+interrogate|surgically\s+intervene|underlying\s+causal\s+dynamics)\b"
-            r"|(?:强力驱动[^，。\n]{2,18}协同优化|赋能[^，。\n]{2,14}闭环|显著提升了(?:模型的)?表征能力))",
+            r"(?:\b(?:facilitates?\s+the\s+[a-z]{4,}(?:tion|ment|ity)\s+of|enables?\s+the\s+[a-z]{4,}(?:tion|ment|ity)\s+of|plays?\s+a\s+(?:crucial|key|vital|pivotal|critical)\s+role\s+in|provides?\s+a\s+comprehensive\s+(?:framework|approach)\s+for|exhibits?\s+superior\s+performance|achieves?\s+a\s+significant\s+improvement\s+in|rigorously\s+interrogate|surgically\s+intervene|underlying\s+causal\s+dynamics)\b"
+            r"|(?:强力驱动[^，。\n]{2,18}协同优化|赋能[^，。\n]{2,14}闭环|显著提升了(?:模型的)?表征能力|实现了对[^，。\n]{2,16}的有效(?:建模|提取|对齐|融合|捕获)|表现出优异的[^，。\n]{1,12}性能))",
             re.IGNORECASE | re.MULTILINE,
         ),
         "academic_self_sabotage": re.compile(
             r"(?:虽然(?:本方法|我们的方法|该方案)[^，。\n]{2,25}[，,]\s*但(?:必须承认|不可讳言|遗憾的是)[^。；\n]{2,30}(?:效果有限|仍显不足|尚未充分)"
             r"|(?:必须承认)?(?:本文|本研究)效果(?:较为)?有限"
-            r"|未来(?:仍)?需(?:结合|进一步)[^。；\n]{1,35}(?:鲁棒性|泛化|预处理|优化|去噪|探索|研究|参考)"
+            r"|(?:但)?(?:仍存在|仍有)(?:较大|一定)?(?:提升|改进|优化)空间"
+            r"|未来(?:仍|还)?(?:需|可)(?:结合|进一步)[^。；\n]{1,35}(?:鲁棒性|泛化|预处理|优化|去噪|探索|研究|参考)"
+            r"|仍需进一步(?:研究|探索|优化|验证)[^。；\n]{0,30}(?:干扰|鲁棒性|泛化|性能|效果)"
+            r"|(?:^|[，,。；\n][ \t]*)需进一步(?:研究|探索|优化|验证)[^。；\n]{0,30}(?:干扰|鲁棒性|泛化|性能|效果)"
             r"|具有重要(?:的)?(?:理论|学术|现实|应用)(?:与|和)(?:实践|应用|现实)意义"
             r"|为(?:未来|后续|相关)(?:研究|领域)提供(?:了)?(?:有益|重要|新)?(?:的)?(?:参考|思路|借鉴)"
             r"|\bwhile\s+our\s+(?:method|approach)\s+[^,.\n]{2,35},\s+we\s+must\s+(?:admit|acknowledge)\s+that\s+its\s+(?:effectiveness|impact)\s+is\s+limited\b"
@@ -1937,9 +1965,10 @@ def _get_compiled_patterns() -> dict:
         ),
         "fab_p_value": re.compile(r"\bp\s*[<>=≤≥]\s*0?\.\d+", re.IGNORECASE),
         "fab_pm_errorbar": re.compile(r"(?:±|\+/-|\\pm)\s*\d+(?:\.\d+)?"),
-        "fab_stat_test": re.compile(r"\b(?:Wilcoxon|Mann-Whitney|paired\s+t-test|t-test|ANOVA|Bonferroni|Kruskal-Wallis|Friedman)\b", re.IGNORECASE),
-        "fab_en_ref": re.compile(r"\b(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.)\s*~?\s*(?:\\ref\{[^}]{1,60}\}|\d+[a-z]?\b)", re.IGNORECASE),
-        "fab_zh_ref": re.compile(r"(?<![方格模列样形款程])(?:表|图|式)\s*\d+"),
+        "fab_stat_test": re.compile(r"\b(?:Wilcoxon|Mann-Whitney|paired\s+t-test|t-test|ANOVA|Bonferroni|Kruskal-Wallis|Friedman|chi-square|Kolmogorov-Smirnov|Pearson|Spearman|Cohen'?s\s+d)\b", re.IGNORECASE),
+        "fab_en_ref": re.compile(r"\b(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.|Section|Sec\.|Appendix)(?:[ \t]*~[ \t]*|[ \t]+)(?:\\ref\{[^}\n]{1,60}\}|\d+[a-z]?\b)", re.IGNORECASE),
+        "fab_zh_ref": re.compile(r"(?<![方格模列样形款程代发图范地报插截草视拼])(?:表|图|式)\s*\d+"),
+        "fab_latex_cite": re.compile(r"\\cite[a-z]*\*?(?:\[[^\]\n]{0,80}\]){0,2}\{[^}\n]{1,80}\}"),
         # DeepSeek & Stop-gate laziness smells (strict O(N): never two adjacent space quantifiers around an optional group)
         "ds_lazy_code_comment": re.compile(
             r"^[ \t]*(?://+|#+|/\*+|<!--|--)[ \t]*(?:(?:\.{2,}|…)[ \t]*)?(?:其余(?:代码|部分|逻辑|内容|字段|方法|实现)?(?:保持不变|不变|同上|省略|略)"
@@ -2114,6 +2143,13 @@ def classify_intent(raw_user_input: str, prev_mode: str = "PEER_SPAR") -> str:
         return "CRITIQUE_OPINION"
 
     has_code_target = bool(pats["code_targets"].search(prose))
+    has_spar_cue = bool(pats["spar_markers"].search(prose) or pats["factual_binary_guard"].search(prose))
+    # Preserve ACADEMIC_PROSE on genuine editing follow-ups (including polite '?' forms and backticked domain terms),
+    # while still exiting on explicit code files or non-academic sparring queries.
+    if prev_mode == "ACADEMIC_PROSE" and not has_code_file and not has_spar_cue:
+        if has_acad_edit or pats["academic_followup_continue"].search(prose):
+            return "ACADEMIC_PROSE"
+
     exec_score = 0
     spar_score = 0
     if pats["exec_verbs"].search(prose):
@@ -2123,7 +2159,7 @@ def classify_intent(raw_user_input: str, prev_mode: str = "PEER_SPAR") -> str:
     elif has_code_target and exec_score > 0:
         exec_score += 1
 
-    if pats["spar_markers"].search(prose) or pats["factual_binary_guard"].search(prose):
+    if has_spar_cue:
         spar_score += 3
     if "?" in prose or "？" in prose:
         spar_score += 1
@@ -2132,6 +2168,8 @@ def classify_intent(raw_user_input: str, prev_mode: str = "PEER_SPAR") -> str:
         return "PEER_SPAR"
     if exec_score >= 2:
         return "SURGICAL_EXEC"
+    if prev_mode == "ACADEMIC_PROSE":
+        return "PEER_SPAR"
     return prev_mode or "PEER_SPAR"
 
 
@@ -2315,6 +2353,22 @@ def mask_latex_math(text: str) -> str:
     return "".join(out)
 
 
+def mask_academic_safe_colons(text: str, pats: dict | None = None) -> str:
+    """Equal-length O(N) mask for non-explanatory colons (URLs, LaTeX cmds, ratios/tags, line-start labels)."""
+    if not text or (":" not in text and "：" not in text):
+        return text or ""
+    p = pats if pats is not None else _get_compiled_patterns()
+
+    def _blank(m) -> str:
+        s = m.group(0)
+        return "".join("\n" if ch == "\n" else " " for ch in s)
+
+    masked = text
+    for key in ("acad_mask_url", "acad_mask_lead_label", "acad_mask_latex_cmd", "acad_mask_ratio_tag"):
+        masked = p[key].sub(_blank, masked)
+    return masked
+
+
 def _strip_prose_noise(prose: str, pats: dict) -> str:
     if not prose:
         return ""
@@ -2462,17 +2516,20 @@ def _count_concrete_grounding(content: str, prose: str, code_blocks: list, pats:
 
 
 def _has_wall_of_text(prose: str, blank_line_re) -> bool:
-    """Detect any single unbroken prose brick (>=320 CJK-dominant chars or >=700 non-CJK chars)."""
-    for raw_p in blank_line_re.split(prose):
-        p = raw_p.strip()
-        if len(p) < 320:
+    """Detect unbroken prose bricks (single-block: >=320 CJK / >=700 EN; multi-para: >=410 CJK / >=950 EN)."""
+    paras = [raw_p.strip() for raw_p in blank_line_re.split(prose) if raw_p.strip()]
+    multi = len(paras) >= 2
+    cjk_lim = 410 if multi else 320
+    en_lim = 950 if multi else 700
+    for p in paras:
+        if len(p) < cjk_lim:
             continue
         if p[0] in ("-", "*", "+", "|", "#", ">") or (p[0].isdigit() and ". " in p[:5]):
             continue
         if p.count("\n") >= 2:
             continue
         cjk = sum(1 for ch in p if 0x4E00 <= ord(ch) <= 0x9FFF or 0x3400 <= ord(ch) <= 0x4DBF)
-        limit = 320 if cjk >= 20 else 700
+        limit = cjk_lim if cjk >= 20 else en_lim
         if len(p) >= limit:
             return True
     return False
@@ -2487,6 +2544,9 @@ def _has_lazy_code_in_blocks(blocks: list[tuple[str, str]], pats: dict) -> bool:
         ):
             return True
     return False
+
+
+_FAB_KEYS = ("fab_p_value", "fab_pm_errorbar", "fab_stat_test", "fab_en_ref", "fab_zh_ref", "fab_latex_cite")
 
 
 def _norm_fab_token(raw: str, pkey: str) -> str:
@@ -2504,13 +2564,13 @@ def _extract_academic_stat_tokens(text: str, pats: dict) -> list[str]:
     src_norm = " ".join(text.split())
     seen: list[str] = []
     seen_set: set[str] = set()
-    for pkey in ("fab_p_value", "fab_pm_errorbar", "fab_stat_test", "fab_en_ref", "fab_zh_ref"):
+    for pkey in _FAB_KEYS:
         for m in pats[pkey].finditer(src_norm):
             tok = f"{pkey}:{_norm_fab_token(m.group(0), pkey)}"
             if tok not in seen_set:
                 seen_set.add(tok)
                 seen.append(tok)
-                if len(seen) >= 64:
+                if len(seen) >= 256:
                     return seen
     return seen
 
@@ -2520,7 +2580,7 @@ def _has_fabricated_academic_stat(response_prose: str, prev_user_prompt: str, pa
         return False
     src_norm = " ".join(prev_user_prompt.split()) if prev_user_prompt else ""
     token_set = set(prev_stat_tokens) if prev_stat_tokens is not None else None
-    for pkey in ("fab_p_value", "fab_pm_errorbar", "fab_stat_test", "fab_en_ref", "fab_zh_ref"):
+    for pkey in _FAB_KEYS:
         if token_set is not None:
             prefix = f"{pkey}:"
             src_tokens = {t[len(prefix):] for t in token_set if t.startswith(prefix)}
@@ -2572,15 +2632,16 @@ def analyze_response_smells(
         has_soft_hedge = bool(pats["gpt_hedging_soft_zh"].search(scan_prose) or pats["gpt_hedging_soft_en"].search(scan_prose))
         if has_hard_hedge or (not has_honesty and has_soft_hedge):
             smells.append(("gpt_hedging_wrapup", 1))
-        em_dashes = len(pats["em_dash"].findall(scan_prose))
+        is_academic = mode == "ACADEMIC_PROSE"
+        # Universal meta-narration opening check (applies in both chat and academic prose)
+        if pats["meta_opening"].search(prose[:160]):
+            smells.append(("meta_opening", 1))
+        em_dashes = 0 if is_academic else len(pats["em_dash"].findall(scan_prose))
         if pats["gpt_slop_lexicon"].search(scan_prose) or em_dashes >= 6:
             smells.append(("gpt_slop_lexicon", 1))
-        is_academic = mode == "ACADEMIC_PROSE"
         if not is_academic:
             if pats["consultant_balance"].search(scan_prose):
                 smells.append(("consultant_balance", 2))
-            if pats["meta_opening"].search(prose[:160]):
-                smells.append(("meta_opening", 1))
             if len(pats["md_divider"].findall(scan_prose)) >= 2 and len(prose) < 2500:
                 smells.append(("divider_spam", 1))
             doc_marks = (
@@ -2605,7 +2666,7 @@ def analyze_response_smells(
             ):
                 smells.append(("chat_written_connectives", 1))
         else:
-            no_math = mask_latex_math(scan_prose)
+            no_math = mask_academic_safe_colons(mask_latex_math(scan_prose), pats)
             if pats["academic_punct_clutter"].search(no_math):
                 smells.append(("academic_punct_clutter", 2))
             if pats["academic_self_sabotage"].search(scan_prose):
@@ -2739,7 +2800,13 @@ def analyze_response_smells(
     }
 
 
-def extract_smell_spans(content: str, report: dict | None = None) -> list[dict]:
+def extract_smell_spans(
+    content: str,
+    report: dict | None = None,
+    *,
+    prev_user_prompt: str = "",
+    prev_stat_tokens: list[str] | None = None,
+) -> list[dict]:
     """Read-only span locator for CLI `--pretty` & HTML report highlighting (never called on hook hot path)."""
     rep = report if report is not None else analyze_response_smells(content or "")
     prose_full = rep.get("prose") or ""
@@ -2750,25 +2817,29 @@ def extract_smell_spans(content: str, report: dict | None = None) -> list[dict]:
     pats = _get_compiled_patterns()
     stance_pats = _get_stance_patterns()
     has_honesty = bool(rep.get("has_honesty"))
+    overcorr_kind = str(rep.get("overcorrection_kind") or "")
     raw_spans: list[dict] = []
 
     def _add(smell: str, start: int, end: int) -> None:
-        if 0 <= start < end <= len(prose):
+        if 0 <= start < end <= len(prose_full):
             raw_spans.append({
                 "smell": smell,
                 "weight": SMELL_DEFAULT_WEIGHTS.get(smell, 1),
                 "start": start,
                 "end": end,
-                "snippet": prose[start:end][:120],
+                "snippet": prose_full[start:end][:120],
             })
 
+    overcorr_keys = (
+        ("overcorrection_archaic_strong", "overcorrection_archaic_mild")
+        if overcorr_kind == "archaic"
+        else (("overcorrection_snark",) if overcorr_kind == "snark" else ("overcorrection_archaic_strong", "overcorrection_archaic_mild", "overcorrection_snark"))
+    )
     pattern_map = {
         "gpt_neg_contrast": ("gpt_neg_contrast_zh", "gpt_neg_contrast_en"),
-        "gpt_closing_menu": ("gpt_closing_menu_zh", "gpt_closing_menu_en"),
         "gpt_hedging_wrapup": ("gpt_hedging_hard_zh", "gpt_hedging_hard_en") if has_honesty else ("gpt_hedging_hard_zh", "gpt_hedging_hard_en", "gpt_hedging_soft_zh", "gpt_hedging_soft_en"),
         "gpt_slop_lexicon": ("gpt_slop_lexicon",),
         "consultant_balance": ("consultant_balance",),
-        "praise_then_pivot": ("praise_then_pivot",),
         "gem_opening_flattery": ("gem_opening_flattery_zh", "gem_opening_flattery_en"),
         "gem_hyperbole": ("gem_hyperbole_zh", "gem_hyperbole_en"),
         "claude_preachy": ("claude_preachy_zh", "claude_preachy_en"),
@@ -2781,18 +2852,14 @@ def extract_smell_spans(content: str, report: dict | None = None) -> list[dict]:
         "struct_nominalization_chain": ("struct_nominalization_chain",),
         "academic_self_sabotage": ("academic_self_sabotage",),
         "academic_punct_clutter": ("academic_punct_clutter",),
-        "academic_fabricated_stat": ("fab_p_value", "fab_pm_errorbar", "fab_stat_test", "fab_en_ref", "fab_zh_ref"),
         "ds_prose_handwave": ("ds_prose_handwave",),
-        "meta_opening": ("meta_opening",),
         "divider_spam": ("md_divider",),
         "doc_format_in_chat": ("md_heading", "bold_label_line", "standalone_bold_header"),
-        "closing_offer": ("closing_offer",),
         "disclaimer_boilerplate": ("disclaimer_boilerplate",) if has_honesty else ("disclaimer_boilerplate", "disclaimer_soft"),
         "fence_sitting": ("fence_cliche", "fence_sitting"),
-        "validation_template": ("validation_template",),
-        "overcorrection_drift": ("overcorrection_archaic_strong", "overcorrection_archaic_mild", "overcorrection_snark"),
+        "overcorrection_drift": overcorr_keys,
     }
-    masked_prose = mask_latex_math(prose) if "academic_punct_clutter" in active else prose
+    masked_prose = mask_academic_safe_colons(mask_latex_math(prose), pats) if "academic_punct_clutter" in active else prose
     for smell, pkeys in pattern_map.items():
         if smell not in active:
             continue
@@ -2802,6 +2869,59 @@ def extract_smell_spans(content: str, report: dict | None = None) -> list[dict]:
                 _add(smell, m.start(), m.end())
                 if len(raw_spans) >= 40:
                     break
+    # Head/tail window-scoped smells highlight only within their exact detector window
+    if "meta_opening" in active:
+        for m in pats["meta_opening"].finditer(prose[:160]):
+            _add("meta_opening", m.start(), m.end())
+    if "praise_then_pivot" in active:
+        for m in pats["praise_then_pivot"].finditer(prose[:240]):
+            _add("praise_then_pivot", m.start(), m.end())
+    if "validation_template" in active:
+        for m in pats["validation_template"].finditer(prose[:240]):
+            _add("validation_template", m.start(), m.end())
+    if "gpt_closing_menu" in active:
+        tail_off = max(0, len(prose_full) - 450)
+        for pk in ("gpt_closing_menu_zh", "gpt_closing_menu_en"):
+            for m in pats[pk].finditer(prose_full[tail_off:]):
+                _add("gpt_closing_menu", tail_off + m.start(), tail_off + m.end())
+    if "closing_offer" in active:
+        tail_off = max(0, len(prose_full) - 320)
+        for m in pats["closing_offer"].finditer(prose_full[tail_off:]):
+            _add("closing_offer", tail_off + m.start(), tail_off + m.end())
+    if "gpt_slop_lexicon" in active and len(pats["em_dash"].findall(prose)) >= 6:
+        for m in pats["em_dash"].finditer(prose):
+            _add("gpt_slop_lexicon", m.start(), m.end())
+            if len(raw_spans) >= 40:
+                break
+    if "academic_fabricated_stat" in active:
+        src_norm = " ".join(prev_user_prompt.split()) if prev_user_prompt else ""
+        token_set = set(prev_stat_tokens) if prev_stat_tokens is not None else None
+        has_ref_ctx = bool(src_norm) or (token_set is not None)
+        for pkey in _FAB_KEYS:
+            if has_ref_ctx:
+                if token_set is not None:
+                    prefix = f"{pkey}:"
+                    src_tokens = {t[len(prefix):] for t in token_set if t.startswith(prefix)}
+                else:
+                    src_tokens = {_norm_fab_token(m.group(0), pkey) for m in pats[pkey].finditer(src_norm)}
+            else:
+                src_tokens = set()
+            for m in pats[pkey].finditer(prose):
+                tok = _norm_fab_token(m.group(0), pkey)
+                if not has_ref_ctx or (tok and tok not in src_tokens):
+                    _add("academic_fabricated_stat", m.start(), m.end())
+                    if len(raw_spans) >= 40:
+                        break
+    if "gem_dramatic_bold" in active:
+        for m in pats["prose_bang"].finditer(prose):
+            _add("gem_dramatic_bold", m.start(), m.end())
+            if len(raw_spans) >= 40:
+                break
+    if "cn_report_scaffold" in active:
+        for tok in ("首先，", "其次，", "最后，", "综上所述", "总而言之"):
+            pos = prose.find(tok)
+            if pos >= 0:
+                _add("cn_report_scaffold", pos, pos + len(tok))
     if "chat_written_connectives" in active:
         for m in pats["chat_written_correlative"].finditer(prose):
             _add("chat_written_connectives", m.start(), m.end())
@@ -2816,7 +2936,29 @@ def extract_smell_spans(content: str, report: dict | None = None) -> list[dict]:
         for m in stance_pats["transitions"].finditer(prose):
             _add("transition_scaffold", m.start(), m.end())
     if "wall_of_text" in active:
-        _add("wall_of_text", 0, min(len(prose), 90))
+        # Locate the actual offending brick paragraph across the same head+tail scan window used by analyze_response_smells
+        marked_wall = False
+        windows = [(0, prose)] if len(prose_full) <= 24_000 else [(0, prose_full[:12_000]), (len(prose_full) - 12_000, prose_full[-12_000:])]
+        all_paras_count = sum(1 for raw_p in pats["blank_line"].split(prose_full if len(prose_full) <= 24_000 else prose_full[:12_000] + "\n" + prose_full[-12_000:]) if raw_p.strip())
+        multi = all_paras_count >= 2
+        cjk_lim = 410 if multi else 320
+        en_lim = 950 if multi else 700
+        for win_off, win_text in windows:
+            if marked_wall:
+                break
+            cur_pos = 0
+            for p in (raw_p.strip() for raw_p in pats["blank_line"].split(win_text) if raw_p.strip()):
+                found = win_text.find(p[:32], cur_pos) if p else -1
+                if found >= 0:
+                    cur_pos = found + len(p)
+                if len(p) >= cjk_lim and not (p[0] in ("-", "*", "+", "|", "#", ">") or (p[0].isdigit() and ". " in p[:5])) and p.count("\n") < 2:
+                    cjk = sum(1 for ch in p if "\u4e00" <= ch <= "\u9fff" or "\u3400" <= ch <= "\u4dbf")
+                    if len(p) >= (cjk_lim if cjk >= 20 else en_lim) and found >= 0:
+                        _add("wall_of_text", win_off + found, min(len(prose_full), win_off + found + 90))
+                        marked_wall = True
+                        break
+        if not marked_wall:
+            _add("wall_of_text", 0, min(len(prose_full), 90))
     if "repetitive_openers" in active:
         sents = split_sentences(prose, skip_lists=False)
         keys = [extract_opener_key(s) for s in sents]
@@ -2825,12 +2967,16 @@ def extract_smell_spans(content: str, report: dict | None = None) -> list[dict]:
             if k:
                 counts[k] = counts.get(k, 0) + 1
         cursor = 0
+        rep_added = 0
         for s, k in zip(sents, keys):
             pos = prose.find(s[:16], cursor)
             if pos >= 0:
                 cursor = pos + len(s[:16])
                 if k and counts.get(k, 0) >= 2:
                     _add("repetitive_openers", pos, min(len(prose), pos + max(len(k), 6)))
+                    rep_added += 1
+                    if rep_added >= 6:
+                        break
 
     # Deduplicate overlapping spans (keep higher weight / earlier start)
     raw_spans.sort(key=lambda sp: (sp["start"], -sp["weight"], -(sp["end"] - sp["start"])))
@@ -3053,11 +3199,26 @@ def format_smell_remedy(smells: list[str], lang: str, overcorrection_kind: str =
         return ""
     smell_set = set(top)
     if mode == "ACADEMIC_PROSE":
+        acad_hints = []
+        if "academic_fabricated_stat" in smell_set:
+            acad_hints.append("删掉输入里未给出的统计量、p值、图表编号或引用" if lang == "zh" else "remove every statistic, p-value, ref, or citation absent from the prompt")
+        if "academic_punct_clutter" in smell_set:
+            acad_hints.append("清除长破折号、分号、解释性冒号与括号旁白" if lang == "zh" else "remove em-dashes, semicolons, explanatory colons, and parenthetical asides")
+        if "academic_self_sabotage" in smell_set:
+            acad_hints.append("删掉自残式防御局限声明与空洞展望尾句" if lang == "zh" else "drop defensive limitation disclaimers and hollow future-work tails")
+        if {"struct_copula_puffery", "struct_participial_tail", "struct_nominalization_chain", "gpt_neg_contrast"} & smell_set:
+            acad_hints.append("改用具体主语和直白动词，拆掉拔高对仗与拖尾分词" if lang == "zh" else "use concrete subjects and active verbs without staged contrasts or trailing participial tails")
+        if "meta_opening" in smell_set:
+            acad_hints.append("直接输出正文，不加开场播报" if lang == "zh" else "output the prose directly with zero lead-in narration")
+        if "closing_offer" in smell_set or "gpt_closing_menu" in smell_set:
+            acad_hints.append("正文结束即停，不附追问揽活" if lang == "zh" else "stop on the final prose sentence with zero closing offers")
         if lang == "zh":
             joined = "、".join(descriptions)
-            return f"[学术语域纠偏] 上一轮学术文本出现（{joined}）。请回到克制连贯的论文写作：去掉长破折号、分号、括号旁白、空心套词与自残防御腔，原样保留全部 LaTeX 命令与数值，不编造未给出的统计量。"
+            extra = f"（重点：{'；'.join(acad_hints)}）" if acad_hints else ""
+            return f"[学术语域纠偏] 上一轮学术文本出现（{joined}）。请回到克制连贯的论文写作：去掉长破折号、分号、解释性冒号、括号旁白、空心套词与自残防御腔，原样保留全部 LaTeX 命令与数值，不编造未给出的统计量{extra}。"
         joined = ", ".join(descriptions)
-        return f"[Academic Register Fix] Prior draft hit ({joined}). Return to clean, publication-grade prose: zero em-dashes, semicolons, explanatory colons, parenthetical asides, hollow puffery, or defensive self-sabotage; keep every LaTeX command and number verbatim."
+        extra = f" (Focus: {'; '.join(acad_hints)}.)" if acad_hints else ""
+        return f"[Academic Register Fix] Prior draft hit ({joined}). Return to clean, publication-grade prose: zero em-dashes, semicolons, explanatory colons, parenthetical asides, hollow puffery, or defensive self-sabotage; keep every LaTeX command and number verbatim.{extra}"
     hints = []
     if "wall_of_text" in smell_set:
         hints.append("2–4 个自然连贯段落" if lang == "zh" else "break into 2-4 cohesive paragraphs")
@@ -3069,8 +3230,18 @@ def format_smell_remedy(smells: list[str], lang: str, overcorrection_kind: str =
         hints.append("说完即停不揽活" if lang == "zh" else "stop cleanly without closing offers")
     if "consultant_balance" in smell_set or "fence_sitting" in smell_set:
         hints.append("第一句直接给判断，别凑结尾平衡尾段" if lang == "zh" else "land a clear call in Sentence 1 with no balancing tail")
-    if "praise_then_pivot" in smell_set:
-        hints.append("别先夸出发点再转折" if lang == "zh" else "skip praise-then-pivot buffers")
+    if "praise_then_pivot" in smell_set or "gem_opening_flattery" in smell_set:
+        hints.append("省掉开场捧场和先夸再转折" if lang == "zh" else "skip opening flattery and praise-then-pivot buffers")
+    if "gpt_neg_contrast" in smell_set:
+        hints.append("直说实质，不用刻意否定拔高对仗" if lang == "zh" else "state what it does directly instead of staged contrasts")
+    if "chat_written_connectives" in smell_set:
+        hints.append("用自然技术白话轻衔接，少堆书面连接词" if lang == "zh" else "use light conversational transitions instead of essay connectives")
+    if {"struct_copula_puffery", "struct_participial_tail", "struct_nominalization_chain", "gpt_slop_lexicon"} & smell_set:
+        hints.append("换具体主语和直白动词，删掉公关套词与拖尾升华" if lang == "zh" else "use concrete subjects and plain active verbs without buzzwords or trailing fluff")
+    if {"gem_hyperbole", "gem_dramatic_bold"} & smell_set:
+        hints.append("收掉夸张修辞、感叹号连发和句内密集加粗" if lang == "zh" else "drop hype adjectives, exclamation spam, and inline bold clutter")
+    if {"claude_preachy", "claude_apology_pivot", "claude_solemn"} & smell_set:
+        hints.append("平视直说事实，不端说教或表演式认错" if lang == "zh" else "stay peer-to-peer on facts without lecturing or performative apologies")
     if "disclaimer_boilerplate" in smell_set:
         hints.append("去掉泛化免责套话" if lang == "zh" else "drop generic liability disclaimers")
     if "repetitive_openers" in smell_set or "cross_turn_repeat" in smell_set:
@@ -3356,7 +3527,7 @@ def _scan_previous_turn_smells(
     )
 
     overcorr_kind = str(report.get("overcorrection_kind") or "")
-    if overcorr_kind:
+    if overcorr_kind and prev_mode != "ACADEMIC_PROSE":
         state["good_voice_anchor"] = None
         stepped = _step_down_tone(tone)
         state["soft_tone_override"] = {"tone": stepped, "remaining_turns": 2, "reason": overcorr_kind}
@@ -3774,9 +3945,9 @@ def process_event(payload: dict, config: dict | None = None) -> dict:
             inject_lines.append(smell_remedy)
             if overcorr_kind and active_mode != "ACADEMIC_PROSE" and effective_tone != active_tone and not (need_baseline or config_changed or lang_switched):
                 inject_lines.append(TONE_ADDENDA[effective_tone][lang])
-        elif (tone_restored or (prev_mode == "ACADEMIC_PROSE" and soft_ov_after is not None and effective_tone != cfg["tone"])) and active_mode != "ACADEMIC_PROSE" and not lean and not (need_baseline or config_changed or lang_switched):
+        if not overcorr_kind and (tone_restored or (prev_mode == "ACADEMIC_PROSE" and soft_ov_after is not None and effective_tone != cfg["tone"])) and active_mode != "ACADEMIC_PROSE" and not lean and not (need_baseline or config_changed or lang_switched):
             inject_lines.append(TONE_ADDENDA[effective_tone][lang])
-        if is_new_turn and is_epistemic_challenge(raw_user_input):
+        if is_new_turn and active_mode != "ACADEMIC_PROSE" and is_epistemic_challenge(raw_user_input):
             inject_lines.append(CHALLENGE_DIRECTIVES[lang])
 
         next_turn_count = int(state.get("turn_count", 0)) + (1 if is_new_turn else 0)
@@ -3811,14 +3982,25 @@ def process_event(payload: dict, config: dict | None = None) -> dict:
         )
         state.pop("last_user_prompt", None)
         if is_new_turn:
+            if active_mode == "ACADEMIC_PROSE":
+                cur_acad_tokens = _extract_academic_stat_tokens(clean_input, _get_compiled_patterns())
+                if prev_mode == "ACADEMIC_PROSE" and isinstance(state.get("last_academic_stat_tokens"), list):
+                    next_acad_tokens = list(state["last_academic_stat_tokens"])
+                    seen_toks = set(next_acad_tokens)
+                    for tok in cur_acad_tokens:
+                        if tok not in seen_toks:
+                            seen_toks.add(tok)
+                            next_acad_tokens.append(tok)
+                            if len(next_acad_tokens) >= 256:
+                                break
+                else:
+                    next_acad_tokens = cur_acad_tokens
+            else:
+                next_acad_tokens = None
             state.update(
                 {
                     "last_input_sig": input_sig, "last_turn_id": turn_id, "last_mode": active_mode,
-                    "last_academic_stat_tokens": (
-                        _extract_academic_stat_tokens(clean_input, _get_compiled_patterns())
-                        if active_mode == "ACADEMIC_PROSE"
-                        else None
-                    ),
+                    "last_academic_stat_tokens": next_acad_tokens,
                     "allow_disk_edits": allows_disk_edits(raw_user_input, active_mode),
                     "turn_stop_count": 0, "turn_count": next_turn_count,
                 }

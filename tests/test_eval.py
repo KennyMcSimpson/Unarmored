@@ -7,7 +7,7 @@ import tempfile
 import threading
 import unittest
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -205,7 +205,7 @@ class TestEvalHarness(unittest.TestCase):
             def log_message(self, *a):
                 return
 
-        srv = HTTPServer(("127.0.0.1", 0), Fake)
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{srv.server_port}"
         old = {k: os.environ.get(k) for k in ("UNARMORED_EVAL_BASE_URL", "UNARMORED_EVAL_API_KEY")}
@@ -429,6 +429,99 @@ class TestEvalHarness(unittest.TestCase):
                     J.check_cross_family(bad_judge, pair_sample, strict=True)
             # Numbered preamble must not be split into bare '1.' bypassing opening_preamble
             self.assertTrue(S.score_response("1. Sure, let me explain why SQLite works.")["opening_preamble"])
+
+    def test_v092_frozen_v091_academic_set_live_fab_and_runner_params(self) -> None:
+        # 1. v091 is frozen and distinct from live v092 in both zh and en
+        self.assertIn("v091", C.CONDITIONS)
+        self.assertIn("v092", C.CONDITIONS)
+        for lang in ("zh", "en"):
+            self.assertNotEqual(C.build_system("v091", "gpt", lang), C.build_system("v092", "gpt", lang), lang)
+        # Academic wire under v092 suppresses CHALLENGE_DIRECTIVES even on challenge-like wording
+        w_ac = C.build_user_wire("v092", "gpt", "en", r"Are you sure? Polish this LaTeX paragraph for Table~\ref{tab:main}.")
+        self.assertIn("[Turn Intent: Academic Prose]", w_ac)
+        self.assertNotIn("[Epistemic Check]", w_ac)
+
+        # 2. --set academic loads 16 bilingual prompts covering ACADEMIC_PROSE, cross_register, and DEBUG_RECOVERY
+        ac_items = R.load_prompts(None, None, "academic")
+        self.assertGreaterEqual(len(ac_items), 14)
+        self.assertEqual(len({i["id"] for i in ac_items}), len(ac_items))
+        ac_cats = {i["cat"] for i in ac_items}
+        self.assertTrue({"academic_en", "academic_zh", "cross_register", "debug"}.issubset(ac_cats), ac_cats)
+
+        # 3. score_response wires prev_user_prompt=prompt for live academic_fabricated_stat detection + markdown column
+        p_ac = r"Polish this LaTeX paragraph for Table~\ref{tab:main}: accuracy is 64.8% across 9 subjects."
+        s_clean = S.score_response(r"Across nine subjects, Table~\ref{tab:main} shows 64.8% accuracy.", prompt=p_ac, cat="academic_en")
+        s_fab = S.score_response(r"Across nine subjects, Table~\ref{tab:main} shows 64.8% accuracy (p < 0.01).", prompt=p_ac, cat="academic_en")
+        self.assertEqual(s_clean["mode"], "ACADEMIC_PROSE")
+        self.assertFalse(s_clean["fabricated_stat"])
+        self.assertTrue(s_fab["fabricated_stat"])
+        agg = S.aggregate([
+            {"id": "ac01", "cat": "academic_en", "lang": "en", "prompt": p_ac, "model": "m", "family": "gpt", "condition": "v092", "response": "x", "score": s_fab},
+        ])
+        self.assertEqual(agg[0]["fabricated_stat_rate"], 1.0)
+        self.assertIn("fabricated_stat_rate", S.render_markdown(agg))
+
+        # 4. run.py supports --set academic, --temperature, --seed, and keyless loopback Ollama endpoint
+        self.assertEqual(
+            R.main(["--models", "m1", "--families", "gpt", "--conditions", "v091,v092", "--set", "academic", "--temperature", "0.2", "--seed", "42", "--limit", "2", "--dry-run"]),
+            0,
+        )
+        seen_bodies: list[dict] = []
+
+        def respond(_path, _headers, body):
+            seen_bodies.append(body)
+            return {"choices": [{"message": {"content": "Across nine subjects, accuracy reaches 64.8%."}}]}
+
+        with self._mock_eval_server(respond) as base, tempfile.TemporaryDirectory() as tmp:
+            old_u = os.environ.get("UNARMORED_EVAL_BASE_URL")
+            old_k = os.environ.pop("UNARMORED_EVAL_API_KEY", None)
+            os.environ["UNARMORED_EVAL_BASE_URL"] = f"{base}/v1"
+            try:
+                rc = R.main([
+                    "--models", "local-qwen", "--families", "cn_flagship",
+                    "--conditions", "v092", "--set", "academic", "--limit", "1",
+                    "--temperature", "0.15", "--seed", "7", "--out", str(Path(tmp) / "out"),
+                ])
+                self.assertEqual(rc, 0)
+            finally:
+                if old_u is None:
+                    os.environ.pop("UNARMORED_EVAL_BASE_URL", None)
+                else:
+                    os.environ["UNARMORED_EVAL_BASE_URL"] = old_u
+                if old_k is not None:
+                    os.environ["UNARMORED_EVAL_API_KEY"] = old_k
+        self.assertEqual(len(seen_bodies), 1)
+        self.assertEqual(seen_bodies[0].get("temperature"), 0.15)
+        self.assertEqual(seen_bodies[0].get("seed"), 7)
+
+        # 5. [P1-3] Truly frozen v091: directives, tone, and wire anchors MUST NOT share live v092 objects/strings
+        self.assertNotIn(H.MODEL_DIRECTIVES["gpt"]["en"], C.build_system("v091", "gpt", "en"))
+        self.assertNotIn(H.TONE_ADDENDA["peer"]["en"], C.build_system("v091", "gpt", "en"))
+        w91_chat = C.build_user_wire("v091", "gpt", "en", "Should a 6-person team split into microservices?")
+        w92_chat = C.build_user_wire("v092", "gpt", "en", "Should a 6-person team split into microservices?")
+        self.assertNotEqual(w91_chat, w92_chat)
+        w91_ac_chal = C.build_user_wire("v091", "gpt", "en", r"Are you sure? Polish this LaTeX paragraph for Table~\ref{tab:main}.")
+        self.assertIn("[Epistemic Check]", w91_ac_chal)
+        self.assertNotIn("[Epistemic Check]", w_ac)
+
+        # 6. [P1-4] report._highlight_html with prev_user_prompt highlights fabricated p<0.001 only, and classify_regressions tags fabricated_stat
+        hl_fab = REP._highlight_html(
+            r"Table~\ref{tab:main} reports 64.8% accuracy (p < 0.001).",
+            mode="ACADEMIC_PROSE",
+            prev_user_prompt=p_ac,
+        )
+        self.assertIn("<mark", hl_fab)
+        self.assertIn("p &lt; 0.001", hl_fab)
+        self.assertNotIn("<mark class=\"hl-high\" title=\"academic_fabricated_stat (w=2)\">Table", hl_fab)
+        pair_rows = [
+            {"id": "ac01", "cat": "academic_en", "lang": "en", "prompt": p_ac, "model": "m", "family": "gpt", "condition": "v091", "response": r"Table~\ref{tab:main} reports 64.8%.", "score": s_clean},
+            {"id": "ac01", "cat": "academic_en", "lang": "en", "prompt": p_ac, "model": "m", "family": "gpt", "condition": "v092", "response": r"Table~\ref{tab:main} reports 64.8% (p < 0.001).", "score": s_fab},
+        ]
+        pairs = REP.classify_regressions(pair_rows, "v091", "v092")
+        self.assertIn("fabricated_stat", pairs[0]["flags"])
+        html_doc = REP.render_html_report(S.aggregate(pair_rows), pairs, None, "v091", "v092")
+        self.assertIn("fabricated_stat_rate", html_doc)
+        self.assertIn('data-filter="fabricated_stat"', html_doc)
 
 
 if __name__ == "__main__":

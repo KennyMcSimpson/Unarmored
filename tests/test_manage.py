@@ -434,6 +434,48 @@ class TestManageCLI(unittest.TestCase):
         finally:
             subprocess.run(["cmd.exe", "/c", "rmdir", str(junc_target)], capture_output=True, check=False)
 
+    def test_v092_diagnose_academic_prev_user_prompt_and_no_tone_step_down(self) -> None:
+        sys.path.insert(0, str(REPO_ROOT / "scripts"))
+        import unarmored_hook  # noqa: E402
+
+        cfg = unarmored_hook.load_config()
+        cfg["tone"] = "sharp"
+        prompt = r"Polish this ACL LaTeX paragraph for Table~\ref{tab:main}: accuracy is 64.8%."
+        reply = r"Mean accuracy reaches 64.8% in Table~\ref{tab:main} with p < 0.001."
+        res = manage._diagnose_single_text(reply, prompt, "gpt-5", cfg, unarmored_hook)
+        fab_spans = [s["snippet"] for s in res["highlights"] if s["smell"] == "academic_fabricated_stat"]
+        self.assertTrue(any("0.001" in s for s in fab_spans), fab_spans)
+        self.assertFalse(any("tab:main" in s for s in fab_spans), f"Prompt-grounded ref must not be highlighted: {fab_spans}")
+
+        # Academic snark must NOT propose chat soft_tone_step_down (even though overcorrection_kind == 'snark')
+        res_snark = manage._diagnose_single_text("This baseline is complete garbage and utter trash.", prompt, "gpt-5", cfg, unarmored_hook)
+        self.assertEqual(res_snark["metrics"]["overcorrection_kind"], "snark")
+        self.assertIsNone(res_snark["soft_tone_step_down"])
+        self.assertEqual(res_snark["wire_anchor"], "")
+        self.assertFalse(res_snark["is_epistemic_challenge"])
+
+        # Explicit --mode ACADEMIC_PROSE works without --prompt and keeps chat anchor suppressed
+        res_mode = manage._diagnose_single_text(
+            "The model reaches 64.8% --- improving baselines; see Table 1.",
+            "",
+            "gpt-5",
+            cfg,
+            unarmored_hook,
+            mode_override="ACADEMIC_PROSE",
+        )
+        self.assertEqual(res_mode["classified_intent"], "ACADEMIC_PROSE")
+        self.assertEqual(res_mode["wire_anchor"], "")
+        self.assertIn("academic_punct_clutter", res_mode["matched_smells"])
+        self.assertIn("[Turn Intent: Academic Prose]", res_mode["mode_directive"])
+
+        # Red-Team Round-2: DEBUG_RECOVERY & SURGICAL_EXEC --mode runtime parity (allows_disk_edits & suppressed chat wire_anchor)
+        res_dbg = manage._diagnose_single_text("Root cause: null deref.", "", "gpt-5", cfg, unarmored_hook, mode_override="DEBUG_RECOVERY")
+        self.assertTrue(res_dbg["allows_disk_edits"])
+        self.assertEqual(res_dbg["wire_anchor"], "")
+        res_exec = manage._diagnose_single_text("Updated handler.py.", "", "gpt-5", cfg, unarmored_hook, mode_override="SURGICAL_EXEC")
+        self.assertTrue(res_exec["allows_disk_edits"])
+        self.assertEqual(res_exec["wire_anchor"], "")
+
 
 if __name__ == "__main__":
     unittest.main()

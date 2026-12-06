@@ -226,8 +226,8 @@ def _strip_tex_comment(line: str) -> tuple[str, bool]:
                 bs += 1
                 j -= 1
             if (bs % 2) == 0:
-                # Tolerate unescaped draft percentage like '78.4% accuracy' while catching '% comment' and 'text. % TODO:'
-                if i > 0 and line[i - 1].isdigit() and (i + 1 >= n or line[i + 1] in " \t.,;:)]}\r\n"):
+                # Tolerate unescaped draft percentage like '78.4% accuracy' or '64.8%，...' while catching '% comment' and 'text. % TODO:'
+                if i > 0 and line[i - 1].isdigit() and (i + 1 >= n or line[i + 1] in " \t.,;:)]}，。；：、）\r\n"):
                     i += 1
                     continue
                 return line[:i], True
@@ -264,9 +264,10 @@ def parse_document_segments(doc: str, ext: str) -> list[dict[str, Any]]:
                 and len(st) >= 80
                 and not st.startswith("%")
                 and not re.match(
-                    r"^\\(?:section|subsection|subsubsection|chapter|paragraph|subparagraph|title|author|date|maketitle|label|input|include|bibliography|bibliographystyle|appendix|newpage|clearpage|vspace|hspace|noindent|centering|caption|end\{document\}|begin\{)",
+                    r"^\\(?:section|subsection|subsubsection|chapter|title|author|date|maketitle|label|input|include|bibliography|bibliographystyle|appendix|newpage|clearpage|vspace|hspace|noindent|centering|caption|end\{document\}|begin\{)",
                     st,
                 )
+                and not re.match(r"^\\(?:paragraph|subparagraph)\*?\{[^{}]*\}\s*$", st)
                 and bool(re.search(r"[.!?。！？]", st))
             )
             reason = "inline_comment" if has_inline_comment else ("prose" if is_prose else "short_or_cmd")
@@ -288,19 +289,34 @@ def parse_document_segments(doc: str, ext: str) -> list[dict[str, Any]]:
             if skip_env_stack:
                 top_env = skip_env_stack[-1]
                 segments.append({"text": line, "editable": False, "start_line": ln_no, "end_line": ln_no, "section": cur_section, "reason": f"env:{top_env}"})
-                for m_ev in re.finditer(r"\\(begin|end)\{([A-Za-z0-9*]+)\}", code_part):
-                    kind, ev = m_ev.group(1), m_ev.group(2)
-                    if kind == "begin" and ev in SKIP_TEX_ENVS:
-                        skip_env_stack.append(ev)
-                    elif kind == "end" and skip_env_stack and skip_env_stack[-1] == ev:
+                if top_env in ("verbatim", "lstlisting", "minted"):
+                    if f"\\end{{{top_env}}}" in line:
                         skip_env_stack.pop()
+                else:
+                    for m_ev in re.finditer(r"\\(begin|end)\{([A-Za-z0-9*]+)\}", code_part):
+                        kind, ev = m_ev.group(1), m_ev.group(2)
+                        if kind == "begin" and ev in SKIP_TEX_ENVS:
+                            skip_env_stack.append(ev)
+                        elif kind == "end" and skip_env_stack and skip_env_stack[-1] == ev:
+                            skip_env_stack.pop()
                 continue
 
-            m_sec = re.match(r"^\\(?:section|subsection|subsubsection|chapter)\*?\{([^{}]+)\}", sline)
+            m_sec = re.match(r"^\\(?:section|subsection|subsubsection|chapter)\*?(?:\[[^\]]*\])?\{([^{}]+)\}", sline)
             if m_sec:
                 flush_tex()
                 cur_section = m_sec.group(1).strip()
                 segments.append({"text": line, "editable": False, "start_line": ln_no, "end_line": ln_no, "section": cur_section, "reason": "section_hdr"})
+                continue
+
+            if re.match(r"^\\begin\{abstract\}\s*$", sline):
+                flush_tex()
+                cur_section = "Abstract"
+                segments.append({"text": line, "editable": False, "start_line": ln_no, "end_line": ln_no, "section": cur_section, "reason": "section_hdr"})
+                continue
+            if re.match(r"^\\end\{abstract\}\s*$", sline):
+                flush_tex()
+                segments.append({"text": line, "editable": False, "start_line": ln_no, "end_line": ln_no, "section": cur_section, "reason": "boundary"})
+                cur_section = ""
                 continue
 
             # Track any skipped \begin{env} on this line (handling nested or same-line \end{env})
@@ -582,6 +598,90 @@ def build_remote_ssh_plan(cfg: dict[str, Any], args: argparse.Namespace) -> dict
     }
 
 
+def _parse_jsonl_results(raw_stdout: str) -> list[dict[str, Any]]:
+    """Parse JSONL result objects from remote stdout while ignoring stray non-JSON diagnostic lines."""
+    parsed: list[dict[str, Any]] = []
+    for line in (raw_stdout or "").splitlines():
+        s = line.strip()
+        if not s or not s.startswith("{"):
+            continue
+        try:
+            obj = json.loads(s)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and "output" in obj:
+            parsed.append(obj)
+    return parsed
+
+
+_ALLOWED_KEEP_STATUSES = frozenset({
+    "KEEP_ORIG",
+    "KEEP_ORIG_AST_FAIL",
+    "KEEP_ORIG_FAB_FAIL",
+    "KEEP_ORIG_CLIENT_GUARD",
+    "KEEP_ORIG_EMPTY",
+    "KEEP_ORIG_NO_CAND",
+})
+
+
+def enforce_client_guard(items: list[dict[str, Any]], results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Client-side fail-closed AST + anti-fabrication + status/schema gate before --apply or output emission."""
+    if len(items) != len(results):
+        raise ValueError(f"Client guard item/result length mismatch: {len(items)} vs {len(results)}")
+    prot = LatexFactProtector()
+    checked: list[dict[str, Any]] = []
+    for item_meta, res in zip(items, results):
+        out = dict(res) if isinstance(res, dict) else {}
+        src = str(item_meta.get("text") or "").strip()
+        want_id = item_meta.get("id")
+        got_id = out.get("id")
+        sc = dict(out.get("scorecard") or {}) if isinstance(out.get("scorecard"), dict) else {}
+        out["scorecard"] = sc
+        if not isinstance(out.get("source"), str):
+            out["source"] = src
+
+        if want_id is not None and (got_id is None or str(got_id) != str(want_id)):
+            sc["ast_ok"] = False
+            sc["fab_ok"] = False
+            sc["client_guard_errors"] = [f"id_mismatch:got={got_id!r},want={want_id!r}"]
+            out["id"] = want_id
+            out["status"] = "KEEP_ORIG_CLIENT_GUARD"
+            out["output"] = src
+            checked.append(out)
+            continue
+        out.setdefault("id", want_id if want_id is not None else "")
+
+        status = out.get("status")
+        if status != "POLISHED":
+            # Fail-closed: ANY non-POLISHED result MUST preserve original source text verbatim!
+            raw_out = out.get("output")
+            if status not in _ALLOWED_KEEP_STATUSES or (isinstance(raw_out, str) and raw_out.strip() != src) or not isinstance(raw_out, str):
+                sc["ast_ok"] = False
+                sc["fab_ok"] = False
+                sc["client_guard_errors"] = [f"non_polished_fail_closed:status={status!r}"]
+                out["status"] = "KEEP_ORIG_CLIENT_GUARD"
+            out["output"] = src
+            checked.append(out)
+            continue
+
+        raw_cand = out.get("output")
+        cand = raw_cand.strip() if isinstance(raw_cand, str) else ""
+        if not cand:
+            ast_ok, ast_errs = False, ["empty_or_non_string_candidate"]
+            fab_ok, fab_hits = False, ["empty_or_non_string_candidate"]
+        else:
+            ast_ok, ast_errs = prot.verify_untagged(src, cand)
+            fab_ok, fab_hits = verify_anti_fabrication(src, cand)
+        if not ast_ok or not fab_ok:
+            sc["ast_ok"] = ast_ok
+            sc["fab_ok"] = fab_ok
+            sc["client_guard_errors"] = ast_errs + fab_hits
+            out["status"] = "KEEP_ORIG_CLIENT_GUARD"
+            out["output"] = src
+        checked.append(out)
+    return checked
+
+
 def run_remote_gpu_polish(items: list[dict[str, Any]], cfg: dict[str, Any], args: argparse.Namespace) -> list[dict[str, Any]]:
     plan = build_remote_ssh_plan(cfg, args)
     host, port, user = plan["host"], plan["port"], plan["user"]
@@ -600,7 +700,10 @@ def run_remote_gpu_polish(items: list[dict[str, Any]], cfg: dict[str, Any], args
             timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if r.returncode == 0 and r.stdout.strip():
-            return [json.loads(line) for line in r.stdout.splitlines() if line.strip()]
+            parsed = _parse_jsonl_results(r.stdout)
+            if len(parsed) == len(items):
+                return enforce_client_guard(items, parsed)
+            raise RuntimeError(f"Remote polisher emitted {len(parsed)} valid JSONL result(s) for {len(items)} item(s)")
         # If key auth failed and stdin is interactive tty, prompt securely via getpass + paramiko
         if sys.stdin.isatty():
             pw = getpass.getpass(f"SSH password for {user}@{host}:{port}: ")
@@ -624,7 +727,10 @@ def run_remote_gpu_polish(items: list[dict[str, Any]], cfg: dict[str, Any], args
         rc = stdout.channel.recv_exit_status()
         if rc != 0:
             raise RuntimeError(f"Remote polisher failed (rc={rc}):\n{err_txt[-1200:]}")
-        return [json.loads(line) for line in out_txt.splitlines() if line.strip()]
+        parsed = _parse_jsonl_results(out_txt)
+        if len(parsed) != len(items):
+            raise RuntimeError(f"Remote polisher emitted {len(parsed)} valid JSONL result(s) for {len(items)} item(s)")
+        return enforce_client_guard(items, parsed)
     finally:
         ssh.close()
 
@@ -641,7 +747,7 @@ def render_markdown_report(label: str, results: list[dict[str, Any]], diff_text:
         "|---|---|---|---|---:|---:|---:|---:|---:|",
     ]
     for r in results:
-        sc = r["scorecard"]
+        sc = r.get("scorecard") if isinstance(r.get("scorecard"), dict) else {}
         bino_b = sc.get("bino_before")
         bino_a = sc.get("bino_after")
         curv_b = sc.get("curv_before")
@@ -649,7 +755,7 @@ def render_markdown_report(label: str, results: list[dict[str, Any]], diff_text:
         bino_str = f"{bino_b:.3f}->{bino_a:.3f}" if (bino_b is not None and bino_a is not None) else "-"
         curv_str = f"{curv_b:.2f}->{curv_a:.2f}" if (curv_b is not None and curv_a is not None) else "-"
         lines.append(
-            f"| `{r['id']}` | `{r['status']}` | {'PASS' if sc.get('ast_ok') else 'FAIL'} | "
+            f"| `{r.get('id', '')}` | `{r.get('status', 'UNKNOWN')}` | {'PASS' if sc.get('ast_ok') else 'FAIL'} | "
             f"{'PASS' if sc.get('fab_ok') else 'FAIL'} | {sc.get('punct_before')}->{sc.get('punct_after')} | "
             f"{sc.get('slop_before')}->{sc.get('slop_after')} | "
             f"{bino_str} | "

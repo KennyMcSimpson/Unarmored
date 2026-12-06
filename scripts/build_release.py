@@ -76,6 +76,7 @@ SOURCE_TREE_EXTRA_PATHS = [
     "eval/README.md",
     "eval/prompts.jsonl",
     "eval/triggers.jsonl",
+    "eval/academic_prompts.jsonl",
     "eval/conditions.py",
     "eval/score.py",
     "eval/run.py",
@@ -224,10 +225,14 @@ def validate_repo(root: Path) -> str:
         if MACHINE_SPECIFIC_PATH_RE.search(raw_txt):
             raise ReleaseValidationError(f"{hook_manifest} contains machine-specific path; keep portable defaults in repo")
 
-    # 5. SKILL.md version sync & rules budget check
-    skill_ver = extract_skill_frontmatter_version((root / "skills/unarmored/SKILL.md").read_text(encoding="utf-8"))
-    if skill_ver != version:
-        raise ReleaseValidationError(f"SKILL.md version {skill_ver} != VERSION {version}")
+    # 5. SKILL.md & banner.svg version sync & rules budget check
+    for skill_rel in ("skills/unarmored/SKILL.md", "skills/unarmored-polish/SKILL.md"):
+        skill_ver = extract_skill_frontmatter_version((root / skill_rel).read_text(encoding="utf-8"))
+        if skill_ver != version:
+            raise ReleaseValidationError(f"{skill_rel} version {skill_ver} != VERSION {version}")
+    banner_txt = (root / "assets/banner.svg").read_text(encoding="utf-8")
+    if f">v{version}<" not in banner_txt:
+        raise ReleaseValidationError(f"assets/banner.svg version badge does not match VERSION {version}")
 
     rules_size = (root / "rules/AGENTS.md").stat().st_size
     if rules_size > 24_000:

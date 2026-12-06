@@ -8,7 +8,7 @@ description: >-
   a .tex paper, .md draft, rebuttal, or clipboard paragraph without risking LaTeX or
   numeric corruption.
 metadata:
-  version: 0.9.1
+  version: 0.9.2
 ---
 
 # Unarmored Polish — Zero-Daemon Academic & Prose Structural Polisher
@@ -19,9 +19,10 @@ Resolve `<pluginRoot>` dynamically as the parent directory two levels above this
 
 1. **Zero Background Daemon & Zero Side Effects**:
    - Dry-run by default: prints a unified diff and per-paragraph verification scorecard without modifying source files unless `--apply` is explicitly passed.
-   - Fail-closed auto-keep: if a GPU candidate drops any locked LaTeX command, equation, citation, number, range, ratio, or entity—or invents any statistic, `p`-value, error bar, or Table/Fig reference absent from the source—the original paragraph is preserved verbatim.
+   - Dual fail-closed auto-keep (remote + client-side `enforce_client_guard`): if a GPU candidate drops any locked LaTeX command (including `\footnote`, `\SI`, `\num`, `\gls`, `\paragraph`, `\textcolor`), equation, citation, number, single-digit experimental count (`9 subjects` vs `7 subjects`, while allowing `9 <-> nine`), range, ratio, or entity—or invents any statistic, `p`-value, error bar, or Table/Fig reference absent from the source—the original paragraph is preserved verbatim (`KEEP_ORIG_CLIENT_GUARD`).
+   - Abstract & `\paragraph{Title}` support: `--section Abstract` slices `\begin{abstract}...\end{abstract}`, and `\paragraph{Title} Prose...` edits only the prose tail while keeping the heading token byte-identical.
    - Hash-verified rollback: `--apply` records original bytes and pre/post SHA-256 hashes in a bounded 32-slot backup ring (zero file-deletion APIs). `--rollback <file>` verifies the current file matches `post_sha256` before restoring and refuses to overwrite manual edits unless `--force` is passed.
-   - Honest diagnostic framing: Binoculars and closed-form Fast-DetectGPT curvature scores are reported strictly as prose-naturalness telemetry, never as a detector-evasion guarantee.
+   - Honest diagnostic framing: Binoculars and closed-form Fast-DetectGPT curvature scores are reported strictly as prose-naturalness telemetry (DeBERTa NLI runs in `bf16`/`fp32` for numerical stability), never as a detector-evasion guarantee.
 
 ## Commands
 

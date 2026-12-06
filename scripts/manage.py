@@ -857,7 +857,7 @@ def configure_runtime(args: argparse.Namespace) -> dict:
     return {"config_path": str(cfg_path), "config": current}
 
 
-def _diagnose_single_text(text: str, prompt_text: str, model_hint: str, cfg: dict, unarmored_hook) -> dict:
+def _diagnose_single_text(text: str, prompt_text: str, model_hint: str, cfg: dict, unarmored_hook, mode_override: str = "auto") -> dict:
     unarmored_hook.set_active_strip_patterns(cfg.get("model_strip_patterns") or [])
     fam = unarmored_hook.classify_model_family(model_hint or "", cfg.get("model_aliases"))
     cfg_lang = cfg.get("language", "auto")
@@ -865,7 +865,10 @@ def _diagnose_single_text(text: str, prompt_text: str, model_hint: str, cfg: dic
         lang = cfg_lang
     else:
         lang = unarmored_hook._infer_text_language(text) or unarmored_hook._infer_text_language(prompt_text) or "zh"
-    mode = unarmored_hook.classify_intent(prompt_text) if prompt_text else ""
+    if mode_override and mode_override != "auto":
+        mode = mode_override
+    else:
+        mode = unarmored_hook.classify_intent(prompt_text) if prompt_text else ""
     report = unarmored_hook.analyze_response_smells(text, mode=mode, tone=cfg.get("tone", "peer"), prev_user_prompt=prompt_text)
     overcorr_kind = str(report.get("overcorrection_kind") or "")
     remedy = (
@@ -874,10 +877,11 @@ def _diagnose_single_text(text: str, prompt_text: str, model_hint: str, cfg: dic
         else ""
     )
     stance = report.get("stance") or {}
-    spans = unarmored_hook.extract_smell_spans(text, report)
+    spans = unarmored_hook.extract_smell_spans(text, report, prev_user_prompt=prompt_text)
     cur_tone = cfg.get("tone", "peer")
-    stepped = unarmored_hook._step_down_tone(cur_tone) if overcorr_kind else None
+    stepped = unarmored_hook._step_down_tone(cur_tone) if (overcorr_kind and mode != "ACADEMIC_PROSE") else None
     step_down = stepped if (stepped and stepped != cur_tone) else None
+    wire_anchor = "" if (mode and mode not in unarmored_hook.CHAT_INTENT_MODES) else unarmored_hook.WIRE_ANCHORS[fam][lang]
     out = {
         "model_family": fam,
         "detected_language": lang,
@@ -885,7 +889,7 @@ def _diagnose_single_text(text: str, prompt_text: str, model_hint: str, cfg: dic
         "triggers_injection": report["score"] >= 2,
         "matched_smells": report["smells"],
         "model_directive": unarmored_hook.directive_for(cfg, fam, lang),
-        "wire_anchor": unarmored_hook.WIRE_ANCHORS[fam][lang],
+        "wire_anchor": wire_anchor,
         "remedy_directive": remedy,
         "packs_loaded": cfg.get("packs_loaded") or [],
         "metrics": {
@@ -903,10 +907,12 @@ def _diagnose_single_text(text: str, prompt_text: str, model_hint: str, cfg: dic
         "soft_tone_step_down": step_down,
         "_prose": report.get("prose", ""),
     }
-    if prompt_text:
+    if mode:
         out["classified_intent"] = mode
         out["allows_disk_edits"] = unarmored_hook.allows_disk_edits(prompt_text, mode)
-        out["is_epistemic_challenge"] = unarmored_hook.is_epistemic_challenge(prompt_text)
+        out["is_epistemic_challenge"] = (
+            False if mode == "ACADEMIC_PROSE" else (unarmored_hook.is_epistemic_challenge(prompt_text) if prompt_text else False)
+        )
         out["mode_directive"] = unarmored_hook.MODE_DIRECTIVES[mode][lang]
     return out
 
@@ -922,12 +928,13 @@ def _diagnose_internal(args: argparse.Namespace) -> dict:
     unarmored_hook = _load_hook_module()
     cfg = unarmored_hook.load_config()
     prompt_text = getattr(args, "prompt", None) or ""
+    mode_override = getattr(args, "mode", None) or "auto"
 
     compare_pair = getattr(args, "compare", None)
     if compare_pair:
         fa, fb = compare_pair[0], compare_pair[1]
-        a = _diagnose_single_text(_read_diag_file(fa, "--compare"), prompt_text, args.model or "", cfg, unarmored_hook)
-        b = _diagnose_single_text(_read_diag_file(fb, "--compare"), prompt_text, args.model or "", cfg, unarmored_hook)
+        a = _diagnose_single_text(_read_diag_file(fa, "--compare"), prompt_text, args.model or "", cfg, unarmored_hook, mode_override=mode_override)
+        b = _diagnose_single_text(_read_diag_file(fb, "--compare"), prompt_text, args.model or "", cfg, unarmored_hook, mode_override=mode_override)
         ma, mb = a["metrics"], b["metrics"]
         d_score = b["relapse_score"] - a["relapse_score"]
         cva, cvb = ma.get("sent_len_cv"), mb.get("sent_len_cv")
@@ -956,7 +963,7 @@ def _diagnose_internal(args: argparse.Namespace) -> dict:
         }
 
     text = _read_diag_file(args.file, "--file") if args.file else (args.text or "")
-    return _diagnose_single_text(text, prompt_text, args.model or "", cfg, unarmored_hook)
+    return _diagnose_single_text(text, prompt_text, args.model or "", cfg, unarmored_hook, mode_override=mode_override)
 
 
 def diagnose_text(args: argparse.Namespace) -> dict:
@@ -1102,6 +1109,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_diag.add_argument("--compare", nargs=2, metavar=("FILE_A", "FILE_B"), default=None, help="Compare two output files side-by-side.")
     p_diag.add_argument("--pretty", action="store_true", help="Render human-readable badge summary and inline smell highlights.")
     p_diag.add_argument("--prompt", default=None, help="Optional user prompt to preview intent classification, disk-edit safety, and mode directive.")
+    p_diag.add_argument(
+        "--mode",
+        default="auto",
+        choices=("auto", "ACADEMIC_PROSE", "PEER_SPAR", "EXPLAIN_DEEP", "CRITIQUE_OPINION", "EMPATHY_VENT", "SURGICAL_EXEC", "DEBUG_RECOVERY"),
+        help="Optional explicit intent register override (e.g. ACADEMIC_PROSE when auditing a raw draft without --prompt).",
+    )
     p_diag.add_argument("--model", default="gpt-5", help="Model name hint (e.g. gpt-5, gemini-4-carbon, claude-opus, deepseek-r1).")
 
     p_sync = sub.add_parser("sync-local", help="Stamp repository root hooks.json with this machine's verified Python path.")

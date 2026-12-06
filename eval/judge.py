@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -417,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="judge.py", description="Cross-family AB/BA blind pairwise judge for Unarmored eval results.")
     p.add_argument("--results", type=Path, required=True, help="Path to results.jsonl produced by eval/run.py")
     p.add_argument("--cond-a", default="bare", help="Baseline condition name (default: bare)")
-    p.add_argument("--cond-b", default="v07", help="Target condition name (default: v07)")
+    p.add_argument("--cond-b", default="v092", help="Target condition name (default: v092)")
     p.add_argument("--judge-model", required=True, help="Independent cross-family judge model id")
     p.add_argument("--api", choices=("openai", "anthropic"), default=os.environ.get("UNARMORED_JUDGE_API") or os.environ.get("UNARMORED_EVAL_API", "openai"))
     p.add_argument("--strict-cross-family", action="store_true", help="Exit 2 if judge model shares a family with any tested model")
@@ -452,6 +453,8 @@ def main(argv: list[str] | None = None) -> int:
 
     base_url = os.environ.get("UNARMORED_JUDGE_BASE_URL") or os.environ.get("UNARMORED_EVAL_BASE_URL", "")
     api_key = os.environ.get("UNARMORED_JUDGE_API_KEY") or os.environ.get("UNARMORED_EVAL_API_KEY", "")
+    if not api_key and urllib.parse.urlparse(base_url).hostname in ("127.0.0.1", "localhost", "::1"):
+        api_key = "local-eval"
     if not base_url or not api_key:
         sys.stderr.write("Set UNARMORED_JUDGE_BASE_URL/API_KEY (or UNARMORED_EVAL_*) first.\n")
         return 2

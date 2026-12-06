@@ -728,7 +728,7 @@ class TestHookEngine(unittest.TestCase):
         text = agents_md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# My project rules"))
         self.assertEqual(text.count(manage.DSH_BLOCK_BEGIN), 1)
-        self.assertIn("Register calibration (Unarmored v0.8)", text)
+        self.assertIn("Register calibration (Unarmored v0.9.2)", text)
         self.assertEqual(manage.main(["uninstall", "--agent", "dsh", "--target", str(ws)]), 0)
         self.assertEqual(agents_md.read_text(encoding="utf-8"), "# My project rules\n- keep it simple\n")
         self.assertFalse((ws / ".dsh" / "skills" / "unarmored").exists())
@@ -2142,6 +2142,315 @@ class TestHookEngine(unittest.TestCase):
             self.assertNotIn("全程用自然地道的现代技术白话", out_zh_ac)
             self.assertNotIn("自然连贯的现代技术白话段落", out_zh_ac)
             self.assertNotIn("自然连贯的日常技术白话段落", out_zh_ac)
+
+    def test_v092_universal_core_isolation_detectors_and_spans(self) -> None:
+        import re
+        import time
+
+        # 1. Layer 0 Universal Core + Scoped Chat Default: Turn-1 EN & ZH ACADEMIC_PROSE isolation
+        for sess_id, mdl, prompt, want_tag, ban_tag in (
+            ("v092-t1-en-gpt", "gpt-5", r"Polish this ACL LaTeX paragraph for Table~\ref{tab:main} without changing numbers.", "[Turn Intent: Academic Prose]", "[Direct:GPT]"),
+            ("v092-t1-zh-ds", "deepseek-r1:14b", "帮我润色这段 IEEE 论文的 Methods 章节，保持公式和表 1 数值不变。", "[当前意图：学术写作]", "[DS直出提醒]"),
+        ):
+            out = json.dumps(
+                unarmored_hook.process_event(
+                    {"hook_event_name": "UserPromptSubmit", "session_id": sess_id, "turn_id": "t1", "model": mdl, "prompt": prompt}
+                ),
+                ensure_ascii=False,
+            )
+            self.assertIn(want_tag, out)
+            self.assertNotIn(ban_tag, out)
+
+        # 2. Universal meta_opening fires in BOTH chat and ACADEMIC_PROSE (normal academic opening stays clean)
+        for text in (
+            "Here is the polished paragraph:\n\nAcross nine subjects, the alignment stage raises accuracy from 61.2% to 64.8%.",
+            "下面是润色后的正文：\n\n在九名被试上，该对齐模块将准确率从 61.2% 提升至 64.8%。",
+        ):
+            res_ac = unarmored_hook.analyze_response_smells(text, mode="ACADEMIC_PROSE")
+            self.assertIn("meta_opening", res_ac["smells"], text)
+        clean_ac = unarmored_hook.analyze_response_smells(
+            "Across nine subjects on BCI-IV-2a, the alignment stage increases mean accuracy from 61.2% to 64.8%.",
+            mode="ACADEMIC_PROSE",
+        )
+        self.assertEqual(clean_ac["score"], 0, clean_ac)
+
+        # 3. Broadened gpt_neg_contrast positive & negative controls
+        for bad in (
+            "It is not just a minor speedup, it is a structural shift in memory layout.",
+            "Rather than a tuning trick, it is a fundamental bottleneck in the scheduler.",
+            "这不只是参数调优，而是底层内存布局的结构性问题。",
+        ):
+            self.assertIn("gpt_neg_contrast", unarmored_hook.analyze_response_smells(bad, mode="PEER_SPAR")["smells"], bad)
+            self.assertIn("gpt_neg_contrast", unarmored_hook.analyze_response_smells(bad, mode="ACADEMIC_PROSE")["smells"], bad)
+        for ok_txt in (
+            "This change not only lowers p99 latency, but also reduces heap fragmentation.",
+            "该模块不仅降低了推理延迟，而且减少了显存碎片。",
+        ):
+            self.assertNotIn("gpt_neg_contrast", unarmored_hook.analyze_response_smells(ok_txt, mode="ACADEMIC_PROSE")["smells"], ok_txt)
+
+        # 4. academic_punct_clutter: explanatory colons + broadened parens vs safe-colon exemptions
+        for bad_punct in (
+            "We introduce tangent alignment: this removes cross-subject covariance drift.",
+            "我们引入切空间对齐：这有效缓解了跨被试协方差偏移。",
+            "The encoder preserves spectral structure (meaning band-power ratios stay intact).",
+            "We evaluate standard benchmarks (e.g., BCI-IV-2a and SEED) under identical splits.",
+        ):
+            rep = unarmored_hook.analyze_response_smells(bad_punct, mode="ACADEMIC_PROSE")
+            self.assertIn("academic_punct_clutter", rep["smells"], bad_punct)
+            spans = unarmored_hook.extract_smell_spans(bad_punct, rep)
+            self.assertTrue(any(s["smell"] == "academic_punct_clutter" for s in spans), bad_punct)
+
+        safe_colon_ac = (
+            r"Code is available at https://example.org/repo using qwen3:14b with a 1:3 train-test ratio. "
+            r"Table 1: Accuracy on BCI-IV-2a reaches 64.8% in Section~\ref{sec:method} under $f: X \to Y$. "
+            r"Reviewer 2: Thank you for the question."
+        )
+        rep_safe = unarmored_hook.analyze_response_smells(safe_colon_ac, mode="ACADEMIC_PROSE")
+        self.assertNotIn("academic_punct_clutter", rep_safe["smells"], rep_safe)
+
+        # 5. academic_fabricated_stat catches \cite{}, Section N, Pearson r; extract_smell_spans filters by prev_user_prompt
+        src_prompt = r"Polish: Table~\ref{tab:main} reports 64.8% accuracy across 9 subjects."
+        fab_reply = r"Table~\ref{tab:main} reports 64.8% accuracy across 9 subjects, matching \cite{fake2025} and Section 4 (Pearson r = 0.85)."
+        rep_fab = unarmored_hook.analyze_response_smells(fab_reply, mode="ACADEMIC_PROSE", prev_user_prompt=src_prompt)
+        self.assertIn("academic_fabricated_stat", rep_fab["smells"])
+        fab_spans = [s["snippet"] for s in unarmored_hook.extract_smell_spans(fab_reply, rep_fab, prev_user_prompt=src_prompt) if s["smell"] == "academic_fabricated_stat"]
+        self.assertTrue(any("fake2025" in s or "Section 4" in s or "Pearson" in s for s in fab_spans), fab_spans)
+        self.assertFalse(any("tab:main" in s for s in fab_spans), f"source-present Table ref must not be highlighted: {fab_spans}")
+
+        # 6. Academic sticks on genuine edit follow-ups and exits cleanly on unrelated conversational turns
+        self.assertEqual(unarmored_hook.classify_intent("Make it shorter.", prev_mode="ACADEMIC_PROSE"), "ACADEMIC_PROSE")
+        self.assertEqual(unarmored_hook.classify_intent("再简练一点，删掉冗余过渡", prev_mode="ACADEMIC_PROSE"), "ACADEMIC_PROSE")
+        self.assertEqual(unarmored_hook.classify_intent("顺便问下 Docker 网络桥接怎么配？", prev_mode="ACADEMIC_PROSE"), "PEER_SPAR")
+        self.assertEqual(unarmored_hook.classify_intent("By the way, should I use SQLite or Postgres for a tiny app?", prev_mode="ACADEMIC_PROSE"), "CRITIQUE_OPINION")
+        # New academic markers + non-academic negative controls
+        self.assertEqual(unarmored_hook.classify_intent("帮我写一段回复审稿意见的 rebuttal，围绕消融实验说明。"), "ACADEMIC_PROSE")
+        self.assertNotEqual(unarmored_hook.classify_intent("写个 Python 脚本把 CSV 按列去重"), "ACADEMIC_PROSE")
+
+        # 7. State-leak closures: academic snark must NOT mutate soft_tone_override; CHALLENGE_DIRECTIVES suppressed in ACADEMIC_PROSE; em_dash exempt in gpt_slop_lexicon
+        sess = "v092-state-iso"
+        unarmored_hook.process_event(
+            {"hook_event_name": "UserPromptSubmit", "session_id": sess, "turn_id": "t1", "model": "gpt-5", "prompt": r"Polish this ACL LaTeX paragraph for Table~\ref{tab:main}."}
+        )
+        unarmored_hook.process_event(
+            {"hook_event_name": "Stop", "session_id": sess, "turn_id": "t1", "model": "gpt-5", "last_assistant_message": "This baseline is complete garbage and utter trash."}
+        )
+        t2_chal = json.dumps(
+            unarmored_hook.process_event(
+                {"hook_event_name": "UserPromptSubmit", "session_id": sess, "turn_id": "t2", "model": "gpt-5", "prompt": r"Are you sure? Tighten this LaTeX paragraph for Table~\ref{tab:main}."}
+            ),
+            ensure_ascii=False,
+        )
+        self.assertNotIn("[Epistemic Check]", t2_chal)
+        self.assertNotIn("[独立核验]", t2_chal)
+        self.assertNotIn("Tone: calm", t2_chal)
+        # Academic em-dash >= 6 triggers academic_punct_clutter, NOT chat gpt_slop_lexicon
+        rep_dash = unarmored_hook.analyze_response_smells("A — B — C — D — E — F — G.", mode="ACADEMIC_PROSE")
+        self.assertIn("academic_punct_clutter", rep_dash["smells"])
+        self.assertNotIn("gpt_slop_lexicon", rep_dash["smells"])
+
+        # 8. Targeted remedies & extract_smell_spans fixes (wall_of_text, em_dash>=6, overcorrection_kind)
+        ac_rem = unarmored_hook.format_smell_remedy(
+            ["meta_opening", "academic_punct_clutter", "academic_fabricated_stat", "gpt_neg_contrast"],
+            "en",
+            mode="ACADEMIC_PROSE",
+        )
+        self.assertIn("[Academic Register Fix]", ac_rem)
+        self.assertIn("explanatory colons", ac_rem)
+        self.assertIn("absent from the prompt", ac_rem)
+        chat_rem = unarmored_hook.format_smell_remedy(
+            ["doc_format_in_chat", "gpt_neg_contrast", "chat_written_connectives"],
+            "zh",
+            mode="PEER_SPAR",
+        )
+        self.assertIn("标题", chat_rem)
+        self.assertIn("书面连接词", chat_rem)
+
+        wall_txt = "第一段很短。\n\n" + ("十人团队拆微服务大多是给自己找麻烦，接口和部署链路一下子变重。" * 15)
+        rep_wall = unarmored_hook.analyze_response_smells(wall_txt, mode="PEER_SPAR")
+        self.assertIn("wall_of_text", rep_wall["smells"])
+        wall_spans = [s for s in unarmored_hook.extract_smell_spans(wall_txt, rep_wall) if s["smell"] == "wall_of_text"]
+        self.assertTrue(wall_spans and wall_spans[0]["start"] >= wall_txt.index("\n\n"))
+
+        # 9. Strict O(N) performance on adversarial colon/paren/URL strings
+        t0 = time.perf_counter()
+        adv = ("https://" + "a" * 3000 + " ") + (": " * 2000) + ("(" * 2000)
+        unarmored_hook.analyze_response_smells(adv, mode="ACADEMIC_PROSE")
+        self.assertLess(time.perf_counter() - t0, 0.5)
+
+        # 10. Zero Pink-Elephant self-cleanliness on all updated prompt blocks
+        blocks: list[tuple[str, str, str]] = []
+        for lang, txt in unarmored_hook.STANDALONE_BASELINE.items():
+            blocks.append((f"baseline:{lang}", txt, "PEER_SPAR"))
+        for tier, lmap in unarmored_hook.TONE_ADDENDA.items():
+            for lang, txt in lmap.items():
+                blocks.append((f"tone:{tier}:{lang}", txt, "PEER_SPAR"))
+        for fam, lmap in unarmored_hook.MODEL_DIRECTIVES.items():
+            for lang, txt in lmap.items():
+                blocks.append((f"dir:{fam}:{lang}", txt, "PEER_SPAR"))
+        for mode_k, lmap in unarmored_hook.MODE_DIRECTIVES.items():
+            for lang, txt in lmap.items():
+                blocks.append((f"mode:{mode_k}:{lang}", txt, "ACADEMIC_PROSE" if mode_k == "ACADEMIC_PROSE" else "PEER_SPAR"))
+        blocks.append(("ag_zh_mirror", unarmored_hook.ANTIGRAVITY_ZH_MIRROR, "PEER_SPAR"))
+        for lang, txt in unarmored_hook.ACADEMIC_REGISTER_RESET.items():
+            blocks.append((f"acad_reset:{lang}", txt, "ACADEMIC_PROSE"))
+        for name, txt, mode_k in blocks:
+            body = re.sub(r"^\[[^\]]+\]\s*", "", txt.strip())
+            rep = unarmored_hook.analyze_response_smells(body, mode=mode_k)
+            self.assertEqual(rep["score"], 0, f"Prompt block self-triggered smells ({name}): {rep['smells']}")
+
+    def test_v092_redteam_regressions_multiturn_academic_followups_and_p2_edges(self) -> None:
+        # 1. [P0-1] 3-turn ACADEMIC_PROSE follow-up preserves Turn-1 stat/citation tokens without false positive
+        #    while STILL catching genuinely fabricated stats on Turn 3!
+        sess = "v092-rt-p01-3turn"
+        t1_prompt = r"Polish this ACL LaTeX paragraph: accuracy is 64.8% (p < 0.05) in Table~\ref{tab:main} \citep{smith2020}."
+        t1_reply = r"Across nine subjects, accuracy reaches 64.8% (p < 0.05) in Table~\ref{tab:main} \citep{smith2020}."
+        t2_reply = r"Accuracy reaches 64.8% (p < 0.05) in Table~\ref{tab:main} \citep{smith2020}."
+        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": sess, "turn_id": "t1", "model": "gpt-5", "prompt": t1_prompt})
+        unarmored_hook.process_event({"hook_event_name": "Stop", "session_id": sess, "turn_id": "t1", "model": "gpt-5", "last_assistant_message": t1_reply})
+        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": sess, "turn_id": "t2", "model": "gpt-5", "prompt": "Make it shorter."})
+        # Write a transcript file so Turn 3 inspects Turn 2's reply cleanly
+        tfile = self.state_dir / "p01_transcript.jsonl"
+        tfile.write_text(
+            "\n".join([
+                json.dumps({"role": "user", "content": t1_prompt}),
+                json.dumps({"role": "assistant", "content": t1_reply}),
+                json.dumps({"role": "user", "content": "Make it shorter."}),
+                json.dumps({"role": "assistant", "content": t2_reply}),
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        t3_clean = json.dumps(
+            unarmored_hook.process_event({
+                "hook_event_name": "UserPromptSubmit", "session_id": sess, "turn_id": "t3",
+                "model": "gpt-5", "transcript_path": str(tfile), "prompt": "Tighten sentence 1 slightly.",
+            }),
+            ensure_ascii=False,
+        )
+        self.assertIn("[Turn Intent: Academic Prose]", t3_clean)
+        self.assertNotIn("[Academic Register Fix]", t3_clean, "Turn-1 grounded stats must not false-trigger on Turn 3")
+
+        # Turn 4 with a genuinely fabricated p < 0.0001 MUST still trigger [Academic Register Fix]
+        tfile.write_text(
+            tfile.read_text(encoding="utf-8") + json.dumps({"role": "user", "content": "Tighten sentence 1 slightly."}) + "\n"
+            + json.dumps({"role": "assistant", "content": t2_reply + " Paired t-test confirms p < 0.0001."}) + "\n",
+            encoding="utf-8",
+        )
+        t4_fab = json.dumps(
+            unarmored_hook.process_event({
+                "hook_event_name": "UserPromptSubmit", "session_id": sess, "turn_id": "t4",
+                "model": "gpt-5", "transcript_path": str(tfile), "prompt": "Polish sentence 2 as well.",
+            }),
+            ensure_ascii=False,
+        )
+        self.assertIn("[Academic Register Fix]", t4_fab)
+        self.assertIn("fabricated", t4_fab.lower())
+
+        # 2. [P1-2] Polite '?' forms and backticked domain terms stay ACADEMIC_PROSE
+        for follow in (
+            "Can you make it shorter?",
+            "Could you tighten the second sentence?",
+            "能不能再精简一点？",
+            "能再短一点吗？",
+            "再短一点",
+            "再简练一点可以吗？",
+            "去掉这句里的破折号可以吗？",
+            "Tighten sentence 2 and keep `BCI-IV-2a` verbatim.",
+            "再精简一下，保留 `Qwen2.5-7B` 不要动。",
+            "换个说法，不要删掉 `---` 以外的公式。",
+        ):
+            self.assertEqual(unarmored_hook.classify_intent(follow, prev_mode="ACADEMIC_PROSE"), "ACADEMIC_PROSE", follow)
+
+        # 3. [P2-1/P2-2] EN polite meta_opening, safe academic colons (\ref:, nested \caption{}, bold Response/回复, 问题 1：), and '代表 3' non-FP
+        self.assertIn(
+            "meta_opening",
+            unarmored_hook.analyze_response_smells("Sure, here is the polished paragraph:\n\nAccuracy is 64.8%.", mode="ACADEMIC_PROSE")["smells"],
+        )
+        for safe_ac in (
+            r"Table~\ref{tab:1}: Mean accuracy across nine subjects.",
+            r"\caption{Accuracy on \textit{BCI-IV-2a}: mean 64.8\%}",
+            "**Response**: We restrict claims to the nine subjects evaluated.",
+            "**回复：** 我们在表 1 范围内保持原结论。",
+            "问题 1：我们在九名被试上保持原有协议。",
+        ):
+            self.assertNotIn(
+                "academic_punct_clutter",
+                unarmored_hook.analyze_response_smells(safe_ac, mode="ACADEMIC_PROSE")["smells"],
+                safe_ac,
+            )
+        self.assertNotIn(
+            "academic_fabricated_stat",
+            unarmored_hook.analyze_response_smells(
+                "该方法代表 3 个数据集上的最优结果。",
+                mode="ACADEMIC_PROSE",
+                prev_user_prompt="润色：该方法在三个数据集上表现最优。",
+            )["smells"],
+        )
+
+        # 4. [P2-4] soft_tone_override expiry colliding with ordinary smell_remedy still emits original TONE_ADDENDA
+        cfg_sharp = unarmored_hook.load_config()
+        cfg_sharp["tone"] = "sharp"
+        sess_r = "v092-rt-tone-restore"
+        tf2 = self.state_dir / "p24_transcript.jsonl"
+        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": sess_r, "turn_id": "t1", "model": "gpt-5", "prompt": "Should we split this monolith?"}, cfg_sharp)
+        # Turn 1 assistant triggers snark -> steps tone sharp -> peer for 2 turns
+        tf2.write_text(json.dumps({"role": "assistant", "content": "This architecture is complete garbage and utter trash."}) + "\n", encoding="utf-8")
+        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": sess_r, "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tf2), "prompt": "What about Redis?"}, cfg_sharp)
+        # Turn 2 clean -> remaining_turns 2 -> 1
+        tf2.write_text(tf2.read_text(encoding="utf-8") + json.dumps({"role": "assistant", "content": "Keep SQLite for now."}) + "\n", encoding="utf-8")
+        unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": sess_r, "turn_id": "t3", "model": "gpt-5", "transcript_path": str(tf2), "prompt": "And queues?"}, cfg_sharp)
+        # Turn 3 hits ordinary smell_remedy on exact expiry turn (remaining_turns 1 -> 0) -> MUST emit BOTH remedy AND sharp TONE_ADDENDA!
+        tf2.write_text(tf2.read_text(encoding="utf-8") + json.dumps({"role": "assistant", "content": "### Summary\n\nBoth have their merits; it depends on your setup. Feel free to ask!"}) + "\n", encoding="utf-8")
+        restored_out = json.dumps(
+            unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": sess_r, "turn_id": "t4", "model": "gpt-5", "transcript_path": str(tf2), "prompt": "And cron jobs?"}, cfg_sharp),
+            ensure_ascii=False,
+        )
+        self.assertIn("[Relapse Fix]", restored_out)
+        self.assertIn("Tone: sharp", restored_out)
+
+        # 5. [P2-R2-1] fab_en_ref O(N) guard on repeated newlines ('Table' + '\n'*10000 + ':')
+        import time
+        t0 = time.perf_counter()
+        unarmored_hook.analyze_response_smells("Table" + ("\n" * 10000) + ":", mode="ACADEMIC_PROSE", prev_user_prompt="Polish.")
+        self.assertLess((time.perf_counter() - t0) * 1000.0, 100.0)
+
+        # 6. Empirical tuning regressions: paragraph-count-aware wall_of_text + ZH academic cliché/hollow tails
+        cohesive_3para_zh = "结论很明确，直接选 React。\n\n" + ("这是一段三百七十字左右的自然连贯技术分析段落，讲清生态厚度和后期抗风险能力。" * 10) + "\n\n如果团队本来就是 Vue 老手，再切回去。"
+        self.assertNotIn("wall_of_text", unarmored_hook.analyze_response_smells(cohesive_3para_zh)["smells"])
+        single_brick_zh = "这是一段三百四十多字挤成一整块完全不分段的大砖头，读起来特别累眼。" * 11
+        self.assertIn("wall_of_text", unarmored_hook.analyze_response_smells(single_brick_zh)["smells"])
+        bloated_para_zh = "短开头。\n\n" + ("这是一段超过四百二十字挤在一整段里的超长技术分析，确实应该拆开。" * 14)
+        self.assertIn("wall_of_text", unarmored_hook.analyze_response_smells(bloated_para_zh)["smells"])
+
+        zh_hollow = unarmored_hook.analyze_response_smells(
+            "随着脑机接口技术的快速发展，该方法仍存在提升空间，未来可结合自适应通道选择策略以增强模型鲁棒性。",
+            mode="ACADEMIC_PROSE",
+        )["smells"]
+        self.assertIn("gpt_hedging_wrapup", zh_hollow)
+        self.assertIn("academic_self_sabotage", zh_hollow)
+        zh_hollow2 = unarmored_hook.analyze_response_smells(
+            "该现象表明二者耦合，需进一步研究端到端去噪方法以增强模型泛化能力。",
+            mode="ACADEMIC_PROSE",
+        )["smells"]
+        self.assertIn("academic_self_sabotage", zh_hollow2)
+
+        # 7. Red-Team Round-2 regressions: canonical ZH AI/LLM cliché openings, aligned hollow tail, >24 KB tail highlight
+        for opening in ("随着大模型的快速发展，传统微调面临显存瓶颈。", "随着人工智能的飞速发展，评测体系需要更新。"):
+            self.assertIn("gpt_hedging_wrapup", unarmored_hook.analyze_response_smells(opening, mode="ACADEMIC_PROSE")["smells"], opening)
+        self.assertIn(
+            "academic_self_sabotage",
+            unarmored_hook.analyze_response_smells("该方法仍需进一步优化以应对伪迹干扰。", mode="ACADEMIC_PROSE")["smells"],
+        )
+        self.assertNotIn(
+            "academic_self_sabotage",
+            unarmored_hook.analyze_response_smells("该方法在外部跨中心队列上的稳定性仍需进一步验证。", mode="ACADEMIC_PROSE")["smells"],
+        )
+        long_pad = ("短段落说明背景与上下文。\n\n" * 2000)
+        tail_brick = "这是一段位于两万四千字之后且超过四百二十字的未分段大砖头。" * 16
+        long_text = long_pad + tail_brick
+        rep_long = unarmored_hook.analyze_response_smells(long_text, mode="PEER_SPAR")
+        self.assertIn("wall_of_text", rep_long["smells"])
+        spans_long = [s for s in unarmored_hook.extract_smell_spans(long_text, rep_long) if s["smell"] == "wall_of_text"]
+        self.assertTrue(spans_long and spans_long[0]["start"] == len(long_pad), spans_long)
 
 
 if __name__ == "__main__":

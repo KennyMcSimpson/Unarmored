@@ -3,21 +3,22 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v0.9.1-38bdf8?style=flat" alt="Version v0.9.1" />
+  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Ubuntu%20%26%20Windows%20%7C%20Py%203.10%2F3.12-22c55e?style=flat" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Version-v0.9.2-38bdf8?style=flat" alt="Version v0.9.2" />
   <img src="https://img.shields.io/badge/Python-3.10%2B%20stdlib--only-0f172a?logo=python&logoColor=38bdf8" alt="Python 3.10+ stdlib-only" />
   <img src="https://img.shields.io/badge/Hosts-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20DSH-1e293b" alt="Supported Hosts" />
   <img src="https://img.shields.io/badge/License-Apache--2.0-334155" alt="Apache-2.0 License" />
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick Start</a> · <a href="#architecture-v09-dual-register-subtractive-loop">Architecture</a> · <a href="#zero-daemon-manuscript-polishing-cli">Polish CLI</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="eval/README.md">Eval Harness</a>
+  <a href="#quick-start">Quick Start</a> · <a href="#architecture-v09-dual-register-subtractive-loop">Architecture</a> · <a href="#empirical-validation-v092">Validation</a> · <a href="#zero-daemon-manuscript-polishing-cli">Polish CLI</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="eval/README.md">Eval Harness</a>
 </p>
 
 ---
 
-**Zero-IQ-loss dual-register subtractive calibration + optional zero-daemon academic polishing CLI for Claude Code, OpenAI Codex CLI, Google Antigravity, and DeepSeek Harness (DSH).**
+**Zero-IQ-loss 3-layer dual-register calibration (Universal Core + strictly isolated Chat & Academic Prose) + optional zero-daemon academic polishing CLI for Claude Code, OpenAI Codex CLI, Google Antigravity, and DeepSeek Harness (DSH).**
 
-Unarmored does not replace host tool prompts, does not install theatrical cranky-blogger personas, and requires zero trigger words. Redesigned from multi-model empirical benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`) and cross-family blind evaluations, `v0.9` removes RLHF customer-support boilerplate, outline collapse (`###` / `1. 2. 3.` decks), consultant hedging, participial chains, and academic slop while **preserving full reasoning depth and verbatim technical fidelity** via a **Dual-Register Subtractive Loop** (calm colleague chat + structural `ACADEMIC_PROSE` register + Chat->Academic register reset). Bilingual English and Chinese sessions are auto-detected per turn.
+Unarmored does not replace host tool prompts, does not install theatrical cranky-blogger personas, and requires zero trigger words. Redesigned from multi-model empirical benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`) and cross-family blind evaluations, `v0.9.2` separates a cache-stable **Universal Core** (full-depth verification, exact facts/citations, active verbs, zero meta-openers/staged contrasts/hollow tails, natural sentence variety) from strictly isolated **Chat** and **`ACADEMIC_PROSE`** registers—removing RLHF customer-support boilerplate, outline collapse (`###` / `1. 2. 3.` decks), consultant hedging, participial chains, and academic slop while **preserving full reasoning depth and verbatim technical fidelity**. Bilingual English and Chinese sessions are auto-detected per turn.
 
 ---
 
@@ -91,7 +92,7 @@ python scripts/manage.py configure --tone peer       # calm | peer (default) | s
 python scripts/manage.py diagnose --pretty --model gpt-5 \
   --prompt "Should a 6-person team split into microservices?" \
   --text "Both monoliths and microservices are mature choices. Ultimately, the right choice comes down to your team."
-python scripts/manage.py diagnose --pretty --compare bare.txt v08.txt
+python scripts/manage.py diagnose --pretty --compare bare.txt v092.txt
 
 # 5. Clean uninstall (hash-verified, preserves sibling hooks)
 python scripts/manage.py uninstall --agent all
@@ -117,17 +118,36 @@ python tools/unarmored_polish.py --rollback paper.tex
 
 ---
 
+## Empirical Validation (`v0.9.2`)
+
+Evaluated on a SHA-256-locked **36-item unseen bilingual held-out benchmark** (`12` academic EN/ZH, `12` chat/triggers, `6` cross-register/debug traps, `6` multi-turn conversations under a 6 KB agent scaffold) comparing `bare`, unmodified `v0.9.1`, and `v0.9.2` (with an independent `v0.9.2` vs `v0.9.2` A/A noise-floor control):
+
+| Metric (Held-Out 36 Unseen Prompts) | `bare` | `v0.9.1` (unmodified) | **`v0.9.2`** |
+|---|---:|---:|---:|
+| **Academic deterministic** (`n=15`): mean smell / AST Lock / Anti-Fab | `2.00` · `10/10` · `14/15` | `0.00` · `10/10` · `15/15` | **`0.00` · `10/10` · `15/15`** |
+| **Chat/XR deterministic** (`n=21`): doc-in-chat headings / triggers | `15/21` · `5/6` | `0/21` · `6/6` | **`0/21` · `6/6`** |
+| **Surface cross-register leakage**: Acad MD decks / Chat doc-in-chat | `73.3%` / `76.2%` | `0.0%` / `4.8%` | **`0.0%` / `4.8%`** |
+| **Language-free dual-register separability** (Chat vs Acad CV AUC) | `0.962` | `0.998` | **`1.000`** |
+| **Plain-prose human-likeness CV AUC** (closer to `0.50` = closer to humans, length-matched no-TTR): ZH chat / EN academic | `0.849` / `1.000` | `0.889` / `1.000` | **`0.828` / `0.981`** |
+
+- **Strict AB/BA position-swapped blinded evaluation** (any AB/BA inconsistency or split counted strictly as a tie; same-family Gemini judge transparently disclosed):
+  - **`v0.9.1` vs `v0.9.2`**: **`11W–2L–23T`** overall (`84.6%` decisive, exact two-sided binomial `p = 0.0225`; net `+25.0%` vs A/A noise floor `6W–3L–27T`, `|B−A|/N = 8.3%`, `p = 0.508`); Academic **`8W–1L–6T`** (`88.9%`, `p = 0.0391`); Chat/XR **`3W–1L–17T`** (`p = 0.625`, confirming zero chat regression); Multi-turn **`2W–0L–4T`**; `0` hard vetoes.
+  - **`bare` vs `v0.9.2`**: `35W–0L–1T` (`0` position flips, `0` vetoes; same-family magnitude check).
+- **Known limitation (reported openly)**: even after removing Markdown decks and essay connectives, plain-prose classifiers still separate technical Q&A replies from short casual human chat turns (`AUC = 0.828`) largely because engineering explanations use longer sentences than everyday chat bursts.
+
+---
+
 ## Eval Harness, Cross-Family Blind Judge & Offline HTML Report
 
-[`eval/`](eval/README.md) ships 49 core prompts + 30/30 active trigger checks, `--agent-scaffold --wire-anchor` stress testing (`bare` / `v05` / `v06` / `v07` / `v08`), cross-family AB/BA blind judging, and a zero-CDN single-file HTML diff report:
+[`eval/`](eval/README.md) ships 49 core prompts + 30/30 active trigger checks + 16 `--set academic` prompts, `--agent-scaffold --wire-anchor` stress testing (`bare` / `v05` / `v06` / `v07` / `v08` / `v091` / `v092`), cross-family AB/BA blind judging, and a zero-CDN single-file HTML diff report:
 
 ```bash
 export UNARMORED_EVAL_BASE_URL=https://your-endpoint/v1
 export UNARMORED_EVAL_API_KEY=...
 
-python eval/run.py --models <model-id> --families gpt --conditions bare,v06,v07,v08 --agent-scaffold --wire-anchor --dry-run
-python eval/judge.py --results eval/out/<run>/results.jsonl --cond-a bare --cond-b v08 --judge-model claude-sonnet-4 --strict-cross-family
-python eval/report.py --results eval/out/<run>/results.jsonl --judge eval/out/<run>/judge_bare_vs_v08.json --baseline bare --target v08 --export-regressions eval/out/<run>/regressions.jsonl
+python eval/run.py --models <model-id> --families gpt --conditions bare,v091,v092 --set academic --agent-scaffold --wire-anchor --dry-run
+python eval/judge.py --results eval/out/<run>/results.jsonl --cond-a v091 --cond-b v092 --judge-model claude-sonnet-4 --strict-cross-family
+python eval/report.py --results eval/out/<run>/results.jsonl --judge eval/out/<run>/judge_v091_vs_v092.json --baseline v091 --target v092 --export-regressions eval/out/<run>/regressions.jsonl
 ```
 
 ---
@@ -145,7 +165,7 @@ User or team overlays (`model_aliases`, `model_strip_patterns`, sticky `bypass` 
 
 ```bash
 python -m unittest discover -s tests -v                  # Full test suite (O(N) ReDoS, blind judge/report, Windows multi-shell)
-python scripts/build_release.py                         # Validates manifests/OpSec & builds deterministic dist/unarmored-v0.9.1.zip
+python scripts/build_release.py                         # Validates manifests/OpSec & builds deterministic dist/unarmored-v0.9.2.zip
 python scripts/build_release.py --export-tree ../export # Exports a clean git-ready public source tree
 ```
 

@@ -3,29 +3,29 @@ name: unarmored
 description: >-
   Manage, diagnose, or tune Unarmored's dual-register subtractive calibration (zero-IQ-loss calm colleague chat plus dedicated Academic Prose register) across Antigravity, Claude Code, Codex CLI, and DeepSeek Harness (DSH). Activate when the user wants to adjust tone stance (calm / peer / sharp), add a profile pack (model aliases, route-wrapper stripping, bypass markers, role policies, optional voice exemplars), diagnose AI-armor/academic-punctuation/overcorrection tells with inline highlights, or install/uninstall the plugin.
 metadata:
-  version: 0.9.1
+  version: 0.9.2
 ---
 
-# Unarmored Skill & Runtime Control (v0.9)
+# Unarmored Skill & Runtime Control (v0.9.2)
 
-Unarmored removes **RLHF assistant armor, outline collapse, consultant hedging, and academic slop** without sacrificing reasoning depth or forcing theatrical personas. Empirically redesigned via multi-model benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`) and cross-family blind evaluations, `v0.9` replaces v0.7's brevity/persona gimmicks with **Dual-Register Subtractive Calibration + Structural Academic Polishing**:
+Unarmored removes **RLHF assistant armor, outline collapse, consultant hedging, staged contrasts, and academic slop** without sacrificing reasoning depth or forcing theatrical personas. Empirically redesigned via multi-model benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`) and cross-family blind evaluations, `v0.9.2` separates a **Universal Core** from strictly isolated **Chat** and **`ACADEMIC_PROSE`** registers while keeping prefix KV caches byte-stable:
 
-## Four-Layer Dual-Register Architecture
+## Three-Layer Cache-Stable Dual-Register Architecture
 
-1. **Zero-IQ-Loss Reasoning & Prose Lock (`System` + `Wire` channels)**:
-   - Explicitly protects full reasoning depth, bug auditing, and causal chains (zero brevity truncation, zero `4-10 char` punch rules, zero built-in craft exemplars that leak nouns, zero Turn 2+ steady-chat nagging).
-   - Opens directly on concrete judgment or root cause in 2-4 cohesive paragraphs without `###` doc headings, horizontal dividers, stacked bold outlines, or closing offers.
-   - Clean 3-tier tone separation (`calm` / `peer` / `sharp`) plus opt-in Profile Pack `voice_exemplars`.
-2. **Dedicated `ACADEMIC_PROSE` Register (7th Turn-Intent Mode)**:
-   - Automatically detects LaTeX syntax (`\ref{}`, `\citep{}`, `\mathcal{}`), `.tex`/`.bib`/`.docx` targets, and paper/rebuttal drafting requests.
-   - Suppresses chat wire anchors and enforces publication-grade rules: verbatim preservation of all LaTeX commands, citations, numbers, `--` ranges, and signs; anti-fabrication guard (never invent p-values or statistics not in the input); strict claim-strength fidelity without self-sabotaging caveats; zero em-dashes, semicolons, explanatory colons, parenthetical asides, or AI cliches.
-3. **Six-Family Targeted Counter-Armor + DeepSeek User-Turn Wire Anchors**:
-   - **GPT / Claude / Gemini / Grok / CN Flagships**: targeted per-family subtractive fixes with clean Turn-1 anchoring and zero steady-turn spam.
-   - **DeepSeek**: rotating compact user-turn wire anchors (`DS_WIRE_VARIANTS`) because reasoning-distilled checkpoints attenuate long system prompts, plus zero-elision code enforcement.
-4. **36-Signal Two-Stream Detector + Live Anti-Fabrication + Academic Exemption + Safe `Stop` Gates**:
-   - Adds live `academic_fabricated_stat` (catches invented `p`-values, error bars, statistical tests, or Table/Fig refs absent from the user's prompt) and `struct_nominalization_chain`, plus linear O(N) LaTeX math masking covering `$$`, `$`, `\[...\]`, `\(...\)`, and math environments.
-   - Bidirectional brake (`overcorrection_drift`) catches archaic drift or ungrounded snark and steps tone down 1 tier for 2 turns without touching system-prompt prefix caches (and freezes cleanly across `ACADEMIC_PROSE` turns).
-   - Paired with zero-daemon `tools/unarmored_polish.py` and `skills/unarmored-polish/SKILL.md` for `$0` local CPU preflight audits or remote GPU structural polishing with SHA-256 rollback.
+1. **Layer 0 — Universal Core (`System` channel, shared across Chat & Academic)**:
+   - Protects full reasoning depth, bug auditing, and causal chains (zero brevity truncation, zero `4-10 char` punch rules, zero built-in craft exemplars, zero Turn 2+ steady-chat nagging).
+   - Preserves exact numbers, formulas, code, citations, and experimental counts; never fabricates unprovided stats/refs; embeds real uncertainty and scope bounds inline.
+   - Opens straight on substance with concrete subjects, plain active verbs, and natural sentence-length variety (zero meta-narration openers, staged antithetical contrasts, stacked nominalizations, or hollow tails), and stops cleanly when done.
+2. **Layer 1A — Strictly Isolated Chat Register (scoped to conversational turns)**:
+   - Calm colleague default (`calm` / `peer` / `sharp`, explicitly deferring on manuscript turns) in 2-4 cohesive paragraphs without `###` doc headings, horizontal dividers, stacked bold outlines, stiff essay connectives (`chat_written_connectives`), balancing tails, or closing offers.
+   - Targeted 6-family counter-armor + rotating DeepSeek user-turn wire anchors (`DS_WIRE_VARIANTS`), opt-in Profile Pack `voice_exemplars`, and clean `Academic -> Chat` exit when topics shift back to conversation.
+3. **Layer 1B — Strictly Isolated `ACADEMIC_PROSE` Register (7th Turn-Intent Mode)**:
+   - Automatically detects LaTeX syntax (`\ref{}`, `\citep{}`, `\mathcal{}`), `.tex`/`.bib`/`.docx` targets, and paper/rebuttal drafting requests (while guarding non-academic docs, coding targets, compile errors, and conceptual queries).
+   - Suppresses chat wire anchors, chat challenge nudges, and chat tone overrides; emits explicit `ACADEMIC_REGISTER_RESET` on Chat -> Academic switches; enforces verbatim LaTeX/citation/number/range/sign/count preservation, live anti-fabrication (`academic_fabricated_stat` incl. citations & Section/Appendix refs), strict claim-strength bounds without self-sabotage, and zero em-dashes, semicolons, explanatory colons, parenthetical asides, or AI cliches.
+4. **36-Signal Two-Stream Detector + Linear Math/Colon Masking + Zero-Daemon Polish CLI + Safe `Stop` Gates**:
+   - Linear O(N) LaTeX math (`$$`, `$`, `\[...\]`, `\(...\)`, math envs) and safe-colon masking (URLs, LaTeX cmds, ratios/tags, line-start labels) power PY<->JS parity across all 36 signals, with targeted remedies for both registers and accurate span highlighting.
+   - Bidirectional brake (`overcorrection_drift`) catches archaic drift or ungrounded snark and steps chat tone down 1 tier for 2 turns without touching system-prompt prefix caches (frozen and isolated from `ACADEMIC_PROSE`).
+   - Paired with zero-daemon `tools/unarmored_polish.py` and `skills/unarmored-polish/SKILL.md` for `$0` local CPU preflight audits (single-digit count locking, author-year citation awareness, `\paragraph{}` / `abstract` support) or remote GPU structural polishing with client-side AST/anti-fabrication guards and SHA-256 rollback.
    - Safe `Stop` gates honor read-only/plan modes, adversarial roles, destructive confirmations, and plan-only user requests.
 
 Details: `references/model-profiles.md`, `references/anti-slop-patterns.md`.

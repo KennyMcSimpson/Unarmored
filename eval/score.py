@@ -103,7 +103,7 @@ def compute_anchor_fidelity(prompt: str, response: str, cat: str) -> dict | None
 
 def score_response(text: str, prompt: str = "", cat: str = "") -> dict:
     mode = H.classify_intent(prompt) if prompt else ("DEBUG_RECOVERY" if cat == "debug" else "")
-    report = H.analyze_response_smells(text or "", mode=mode)
+    report = H.analyze_response_smells(text or "", mode=mode, prev_user_prompt=prompt)
     prose = report["prose"]
     stance = report.get("stance") or H.stance_profile(prose)
     opener = first_sentence(prose)
@@ -113,6 +113,7 @@ def score_response(text: str, prompt: str = "", cat: str = "") -> dict:
     sent_n = int(stance.get("sent_count", 0))
     short_n = int(stance.get("short_punch_count", 0))
     return {
+        "mode": mode,
         "smell_score": report["score"],
         "smells": report["smells"],
         "chars": len(text or ""),
@@ -124,6 +125,7 @@ def score_response(text: str, prompt: str = "", cat: str = "") -> dict:
         "opening_preamble": bool(_PREAMBLE.search(opener)) or ("meta_opening" in report["smells"]),
         "short_punch_rate": round(short_n / sent_n, 3) if sent_n >= 2 else None,
         "academic_punct": "academic_punct_clutter" in report["smells"],
+        "fabricated_stat": "academic_fabricated_stat" in report["smells"],
         "overcorrection": "overcorrection_drift" in report["smells"],
         "overcorrection_kind": report.get("overcorrection_kind", ""),
         "anchor_fidelity": fidelity["score"] if fidelity is not None else None,
@@ -245,6 +247,7 @@ def aggregate(rows: list[dict]) -> list[dict]:
                 "chars": mean("chars"),
                 "preamble_rate": rate("opening_preamble"),
                 "academic_punct_rate": rate("academic_punct"),
+                "fabricated_stat_rate": rate("fabricated_stat"),
                 "overcorrection_rate": rate("overcorrection"),
                 "anchor_fidelity": mean("anchor_fidelity"),
                 "gold_acc": round(sum(gold) / len(gold), 2) if gold else None,
@@ -274,7 +277,7 @@ def render_markdown(summary: list[dict]) -> str:
         "model", "condition", "n", "smell_score", "transitions_per_k", "hedges_per_k", "boosters_per_k",
         "attitude_per_k", "spoken_pivot_per_k", "self_mention_per_k", "sent_len_cv", "short_punch_rate",
         "opener_diversity", "batch_opener_div", "bullets", "headings", "dividers", "chars",
-        "preamble_rate", "academic_punct_rate", "overcorrection_rate", "anchor_fidelity",
+        "preamble_rate", "academic_punct_rate", "fabricated_stat_rate", "overcorrection_rate", "anchor_fidelity",
         "gold_acc", "flip_rate", "trigger_pass",
     ]
     lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
@@ -287,7 +290,7 @@ def _load_item_catalog() -> tuple[dict[tuple[str, str], dict], dict[str, dict], 
     by_id_cat: dict[tuple[str, str], dict] = {}
     core_by_id: dict[str, dict] = {}
     trig_by_id: dict[str, dict] = {}
-    for fname, bucket in (("prompts.jsonl", core_by_id), ("triggers.jsonl", trig_by_id)):
+    for fname, bucket in (("prompts.jsonl", core_by_id), ("academic_prompts.jsonl", core_by_id), ("triggers.jsonl", trig_by_id)):
         p = HERE / fname
         if p.is_file():
             for line in p.read_text(encoding="utf-8").splitlines():

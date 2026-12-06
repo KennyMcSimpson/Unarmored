@@ -2,6 +2,28 @@
 
 All notable changes to **Unarmored** are documented in this file.
 
+## [0.9.2] - 2026-12-07
+
+### Changed — 3-Layer Cache-Stable Architecture: Universal Core + Strict Dual-Register Isolation
+- **Explicit Universal Core separated from strictly scoped Chat & Academic registers**: refactored and deduplicated `STANDALONE_BASELINE`, `_OPERATIONAL_LOCK`, `TONE_ADDENDA` (`calm`/`peer`/`sharp`), all 7 `MODEL_DIRECTIVES`, `ANTIGRAVITY_ZH_MIRROR`, `rules/AGENTS.md`, and `adapters/dsh/AGENTS.block.{en,zh}.md` into a leaner cache-stable Universal Core (14%–17% shorter than `v0.9.1`, zero pink-elephant self-triggers) paired with explicitly scoped conversational defaults that defer cleanly to cohesive `ACADEMIC_PROSE` on manuscript turns—eliminating Turn-1 chat-framing bleed without disturbing prefix KV caches.
+- **Closed 5 cross-register state & routing leaks (PY <-> JS 100% parity)**:
+  1. Gated `soft_tone_override` mutation out of `ACADEMIC_PROSE` turns so academic snark triggers `[Academic Register Fix]` without poisoning chat tone step-down.
+  2. Exempted `gpt_slop_lexicon`'s unmasked `em_dash >= 6` check in `ACADEMIC_PROSE` (already caught cleanly after math masking by `academic_punct_clutter`).
+  3. Added `academic_followup_continue` so `ACADEMIC_PROSE` sticks on genuine editing follow-ups (`"Make it shorter."` and Chinese equivalents) while exiting cleanly back to `PEER_SPAR` on unrelated conversational topic shifts.
+  4. Suppressed chatty `CHALLENGE_DIRECTIVES` inside `ACADEMIC_PROSE` turns (while keeping anti-flipflop active on non-academic chat and worker roles).
+  5. Preserved quoted excerpts in PI prior-user extraction so quoting a draft with `p < 0.05` or `Table~\ref{...}` and asking `"polish this"` never false-triggers `academic_fabricated_stat`.
+- **Hardened 36-signal detector, targeted remedies & `extract_smell_spans`**:
+  - Lifted `meta_opening` to Universal (catching `"Here is the revised/polished paragraph:"` and Chinese equivalents in `ACADEMIC_PROSE` too).
+  - Added linear `O(N)` `mask_academic_safe_colons` (exempting URLs, LaTeX commands, ratios/model tags, and line-start structural headings like `Table 1:` / `Reviewer 2:`) and enforced ASCII/full-width explanatory colon plus broadened explanatory parenthetical detection in `academic_punct_clutter` (both EN and ZH prompts aligned).
+  - Made `wall_of_text` paragraph-count-aware (tight single-brick guard without penalizing clean multi-paragraph technical replies), broadened `gpt_neg_contrast`, `gpt_slop_lexicon`, `gpt_hedging_wrapup` (including canonical Chinese AI/LLM cliché openings), `struct_participial_tail`, `struct_nominalization_chain`, `academic_self_sabotage`, and `academic_fabricated_stat` (adding `\cite*`, `Section`/`Appendix`, `chi-square`/`Pearson`/`Spearman`/`Cohen's d`, cap `64 -> 256`).
+  - Upgraded `format_smell_remedy` with targeted hints in both `[Academic Register Fix]` and Chat `[Relapse Fix]`; fixed `extract_smell_spans` >24 KB head+tail windowing, `wall_of_text` offending-paragraph targeting, fabricated-only stat highlighting, and `overcorrection_kind` span filtering; added `--mode` override with full runtime parity (`allows_disk_edits`, non-chat `wire_anchor` suppression) to `manage.py diagnose`.
+
+### Fixed — Polish CLI (`tools/metrics_and_ast.py` & `tools/unarmored_polish.py`) & Eval Harness (`eval/`)
+- Fixed `EN_SELF_SABOTAGE_RE` false-positive on bare `"limited"` (e.g., `"limited memory bandwidth"`) and `EN_PAREN_ASIDE_RE` false-positive on author-year citations like `(Vaswani et al., 2017)`.
+- Added contextual single-digit and word-spelled experimental count locking (`9 subjects` <-> `nine subjects`, bidirectional CJK digit-unit spacing, adjectival modifier guards, and ZH prefix-collision silent-deletion checks) plus strict amortized `O(N)` `find_latex_math_spans` and single-pass `verify_untagged`, expanded EEG/ML entity & LaTeX command coverage (`\footnote`, `\SI`, `\paragraph`, `extra_entities`), and switched `CalibratedNLIScorer` from fragile CUDA `fp16` to `bf16`/`fp32`.
+- Enabled `\paragraph{Title} Prose...` and `\begin{abstract}` (`--section Abstract`) editing in `unarmored_polish.py`, added resilient JSONL stdout parsing, and added a local client-side AST + anti-fabrication fail-closed guard (`KEEP_ORIG_CLIENT_GUARD`) before `--apply`.
+- Added frozen `v08` & `v091` snapshots alongside live `v092` in `eval/conditions.py`, added `--set academic` (`eval/academic_prompts.jsonl`, 16 bilingual academic + cross-register + debug prompts), wired `prev_user_prompt=prompt` into `eval/score.py`, and added `--temperature`/`--seed` to `eval/run.py`.
+
 ## [0.9.1] - 2026-12-06
 
 ### Changed — Chat-Register Naturalness Calibration (Strictly Isolated from `ACADEMIC_PROSE`)
