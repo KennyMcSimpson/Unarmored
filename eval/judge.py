@@ -418,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="judge.py", description="Cross-family AB/BA blind pairwise judge for Unarmored eval results.")
     p.add_argument("--results", type=Path, required=True, help="Path to results.jsonl produced by eval/run.py")
     p.add_argument("--cond-a", default="bare", help="Baseline condition name (default: bare)")
-    p.add_argument("--cond-b", default="v092", help="Target condition name (default: v092)")
+    p.add_argument("--cond-b", default="v093", help="Target condition name (default: v093)")
     p.add_argument("--judge-model", required=True, help="Independent cross-family judge model id")
     p.add_argument("--api", choices=("openai", "anthropic"), default=os.environ.get("UNARMORED_JUDGE_API") or os.environ.get("UNARMORED_EVAL_API", "openai"))
     p.add_argument("--strict-cross-family", action="store_true", help="Exit 2 if judge model shares a family with any tested model")

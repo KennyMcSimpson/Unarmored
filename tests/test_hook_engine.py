@@ -728,7 +728,7 @@ class TestHookEngine(unittest.TestCase):
         text = agents_md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# My project rules"))
         self.assertEqual(text.count(manage.DSH_BLOCK_BEGIN), 1)
-        self.assertIn("Register calibration (Unarmored v0.9.2)", text)
+        self.assertIn("Register calibration (Unarmored v0.9.3)", text)
         self.assertEqual(manage.main(["uninstall", "--agent", "dsh", "--target", str(ws)]), 0)
         self.assertEqual(agents_md.read_text(encoding="utf-8"), "# My project rules\n- keep it simple\n")
         self.assertFalse((ws / ".dsh" / "skills" / "unarmored").exists())
@@ -1872,10 +1872,10 @@ class TestHookEngine(unittest.TestCase):
         ):
             self.assertEqual(unarmored_hook.classify_intent(acad_prompt), "ACADEMIC_PROSE", acad_prompt)
 
-        # [P1-2] Escaped currency \$100, multi-line $$, \[...\], \begin{equation}, word boundaries, nested/ZH parens, span masking
+        # [P1-2] Escaped currency \$100 must NOT swallow subsequent prose into fake math; calibrated v0.9.3 clutter catches stacked semicolons/---/editorial parens while sparing legitimate citations, stats, cross-refs, and concise (e.g., ...)
         self.assertIn(
             "academic_punct_clutter",
-            unarmored_hook.analyze_response_smells(r"Training cost is \$100; however, evaluation costs \$200.", mode="ACADEMIC_PROSE")["smells"],
+            unarmored_hook.analyze_response_smells(r"Training cost is \$100---and evaluation costs \$200.", mode="ACADEMIC_PROSE")["smells"],
         )
         for safe_acad in (
             r"Training costs \$100 while the loss $L(x; \theta)$ converges cleanly.",
@@ -1885,14 +1885,24 @@ class TestHookEngine(unittest.TestCase):
             "All models are trained for 100 epochs (seed = 42) on nine subjects.",
             "Results are averaged over five runs (seeds 0--4) on BCI-IV-2a.",
             "Participants completed the protocol (withdrawal rate 2.1%) cleanly.",
+            "Accuracy improves (see Table 1 (row 3) for full details).",
+            "We follow standard setup (e.g., Eq. (1) in Section 2).",
+            "方法在九名被试上均取得提升（详见表 1 中的消融实验结果）。",
+            "Previous studies (Liu and Duyn, 2013; Karahanoglu and Van De Ville, 2015; Fröber et al., 2019) report similar findings.",
+            "Sensitivity reached 84·1% (95% CI 82·5–85·7; p=0·043; appendix p 31) in Figure 2—figure supplement 2.",
+            "Background: Deep learning aids triage. Methods: We trained on 49,366 admissions. Findings: AUC was 0·914. Interpretation: Models generalize.",
+            "Code is available at: https://example.org/repo and uses AAV-Syn-Chronos:GFP tagging.",
         ):
             rep = unarmored_hook.analyze_response_smells(safe_acad, mode="ACADEMIC_PROSE")
             self.assertNotIn("academic_punct_clutter", rep["smells"], f"False positive: {safe_acad!r} -> {rep['smells']}")
 
         for dirty_acad in (
-            "Accuracy improves (see Table 1 (row 3) for full details).",
-            "We follow standard setup (e.g., Eq. (1) in Section 2).",
-            "方法在九名被试上均取得提升（详见表 1 中的消融实验结果）。",
+            "The model reaches 74.2% accuracy---outperforming prior baselines across folds.",
+            "Our encoder — despite strong noise — preserves spectral structure across sites.",
+            "The encoder preserves spectral structure (meaning band-power ratios stay intact across cohorts).",
+            "We introduce tangent alignment: a crucial milestone in cross-subject EEG decoding.",
+            "First we whiten features; second we align tangents; third we project covariances; fourth we average logits.",
+            "方法在跨被试场景下有效（换言之其泛化能力得到根本改善）。",
         ):
             self.assertIn(
                 "academic_punct_clutter",
@@ -2188,12 +2198,12 @@ class TestHookEngine(unittest.TestCase):
         ):
             self.assertNotIn("gpt_neg_contrast", unarmored_hook.analyze_response_smells(ok_txt, mode="ACADEMIC_PROSE")["smells"], ok_txt)
 
-        # 4. academic_punct_clutter: explanatory colons + broadened parens vs safe-colon exemptions
+        # 4. academic_punct_clutter (v0.9.3 calibrated): stacked colons, reveal colons, editorial parens vs safe single colons/glosses
         for bad_punct in (
-            "We introduce tangent alignment: this removes cross-subject covariance drift.",
-            "我们引入切空间对齐：这有效缓解了跨被试协方差偏移。",
+            "We apply three steps: first whiten inputs: second align covariances: third classify epochs.",
+            "我们引入三步机制：第一步白化协方差：第二步切空间映射：第三步线性分类。",
             "The encoder preserves spectral structure (meaning band-power ratios stay intact).",
-            "We evaluate standard benchmarks (e.g., BCI-IV-2a and SEED) under identical splits.",
+            "We introduce tangent alignment: a pivotal breakthrough for cross-subject decoding.",
         ):
             rep = unarmored_hook.analyze_response_smells(bad_punct, mode="ACADEMIC_PROSE")
             self.assertIn("academic_punct_clutter", rep["smells"], bad_punct)
@@ -2201,8 +2211,8 @@ class TestHookEngine(unittest.TestCase):
             self.assertTrue(any(s["smell"] == "academic_punct_clutter" for s in spans), bad_punct)
 
         safe_colon_ac = (
-            r"Code is available at https://example.org/repo using qwen3:14b with a 1:3 train-test ratio. "
-            r"Table 1: Accuracy on BCI-IV-2a reaches 64.8% in Section~\ref{sec:method} under $f: X \to Y$. "
+            r"Code is available at: https://example.org/repo using qwen3:14b with a 1:3 train-test ratio. "
+            r"Table 1: Accuracy on BCI-IV-2a reaches 64.8% (e.g., across nine subjects) in Section~\ref{sec:method} under $f: X \to Y$. "
             r"Reviewer 2: Thank you for the question."
         )
         rep_safe = unarmored_hook.analyze_response_smells(safe_colon_ac, mode="ACADEMIC_PROSE")
@@ -2255,7 +2265,7 @@ class TestHookEngine(unittest.TestCase):
             mode="ACADEMIC_PROSE",
         )
         self.assertIn("[Academic Register Fix]", ac_rem)
-        self.assertIn("explanatory colons", ac_rem)
+        self.assertIn("stacked semicolons/colons", ac_rem)
         self.assertIn("absent from the prompt", ac_rem)
         chat_rem = unarmored_hook.format_smell_remedy(
             ["doc_format_in_chat", "gpt_neg_contrast", "chat_written_connectives"],
@@ -2451,6 +2461,182 @@ class TestHookEngine(unittest.TestCase):
         self.assertIn("wall_of_text", rep_long["smells"])
         spans_long = [s for s in unarmored_hook.extract_smell_spans(long_text, rep_long) if s["smell"] == "wall_of_text"]
         self.assertTrue(spans_long and spans_long[0]["start"] == len(long_pad), spans_long)
+
+
+        # Ensure v0.9.3 prompt texts still trigger zero pink-elephant self-smells
+        for text in (
+            unarmored_hook.STANDALONE_BASELINE["zh"],
+            unarmored_hook.STANDALONE_BASELINE["en"],
+            *unarmored_hook.MODE_DIRECTIVES["ACADEMIC_PROSE"].values(),
+            *[d[l] for d in unarmored_hook.MODEL_DIRECTIVES.values() for l in ("zh", "en")],
+            *[t[l] for t in unarmored_hook.TONE_ADDENDA.values() for l in ("zh", "en")],
+        ):
+            self.assertEqual(unarmored_hook.analyze_response_smells(text)["score"], 0, text[:120])
+
+    def test_v093_pre2023_top_venue_calibration_and_edge_fixes(self) -> None:
+        # 1. Lancet middle-dot p-value anti-fabrication catches fabricated p=0·043 and matches source p=0·043 <-> p=0.043
+        src_no_p = "Sensitivity reached 84·1% (95% CI 82·5–85·7) on the external hospital cohort."
+        fab_lancet = "Sensitivity reached 84·1% (95% CI 82·5–85·7; p=0·043) on the external hospital cohort."
+        r_fab = unarmored_hook.analyze_response_smells(fab_lancet, mode="ACADEMIC_PROSE", prev_user_prompt=src_no_p)
+        self.assertIn("academic_fabricated_stat", r_fab["smells"])
+        r_ok = unarmored_hook.analyze_response_smells(
+            "Sensitivity reached 84.1% (95% CI 82.5–85.7; p=0.043).",
+            mode="ACADEMIC_PROSE",
+            prev_user_prompt=fab_lancet,
+        )
+        self.assertNotIn("academic_fabricated_stat", r_ok["smells"])
+
+        # 2. Promotional post-2023 participial tails caught while normal scientific participials stay clean
+        for bad_tail in (
+            "The encoder aligns channels across subjects, underscoring its generalization.",
+            "Our loss normalizes covariance matrices, ensuring seamless cross-session transfer.",
+            "The pipeline merges both views, showcasing strong robustness across benchmarks.",
+        ):
+            self.assertIn("struct_participial_tail", unarmored_hook.analyze_response_smells(bad_tail, mode="ACADEMIC_PROSE")["smells"], bad_tail)
+        for ok_part in (
+            "Accuracy drops on S04, suggesting residual electromyographic artifacts in high-frequency bands.",
+            "We evaluated five benchmarks, including BCI-IV-2a and SEED, resulting in consistent gains.",
+        ):
+            self.assertNotIn("struct_participial_tail", unarmored_hook.analyze_response_smells(ok_part, mode="ACADEMIC_PROSE")["smells"], ok_part)
+
+        # 3. Real Chinese top-journal idioms & AI domain phrases stay clean; disclaimer_boilerplate still catches AI persona
+        zh_ok = "在作为人工智能核心技术的机器学习领域，本文提出多阶段方法：首先提取空域特征；其次完成多模态深度融合；最后验证闭环稳定性（Principal component analysis，PCA）。"
+        r_zh = unarmored_hook.analyze_response_smells(zh_ok, mode="ACADEMIC_PROSE")
+        self.assertEqual(r_zh["smells"], [], r_zh)
+        self.assertIn("disclaimer_boilerplate", unarmored_hook.analyze_response_smells("作为人工智能，我无法替代医生诊断。", mode="PEER_SPAR")["smells"])
+
+        # 4. Technical 'limited to/by' and 'applied as an initial step' stay clean; defensive self-sabotage still fires
+        for ok_scope in (
+            "Our analysis is limited to ETD(0) under linear function approximation.",
+            "Our work is limited by lexical polysemy in low-resource splits.",
+            "Whitening is applied as an initial step before tangent projection.",
+        ):
+            self.assertNotIn("academic_self_sabotage", unarmored_hook.analyze_response_smells(ok_scope, mode="ACADEMIC_PROSE")["smells"], ok_scope)
+        for bad_sab in (
+            "Our study is somewhat limited and represents an initial step toward clinical deployment.",
+            "These results are merely an initial step, highlighting the need for further research.",
+        ):
+            self.assertIn("academic_self_sabotage", unarmored_hook.analyze_response_smells(bad_sab, mode="ACADEMIC_PROSE")["smells"], bad_sab)
+
+        # 5. Academic mode exempts ordinary 'In summary,' / 'In conclusion,' and length-normalizes transition_scaffold
+        self.assertNotIn(
+            "gpt_hedging_wrapup",
+            unarmored_hook.analyze_response_smells("In summary, tangent alignment improves accuracy across eight subjects.", mode="ACADEMIC_PROSE")["smells"],
+        )
+        self.assertIn(
+            "gpt_hedging_wrapup",
+            unarmored_hook.analyze_response_smells("In summary, keep the monolith.", mode="PEER_SPAR")["smells"],
+        )
+
+        # 6. O(N) safety on adversarial unclosed/nested parentheses (<80 ms), incl. 50 KB unbalanced nested parens (P0-2)
+        t0 = time.perf_counter()
+        adv_p = "(" * 4000 + "a" * 1000 + "（" * 2000
+        unarmored_hook.analyze_response_smells(adv_p, mode="ACADEMIC_PROSE")
+        self.assertLess((time.perf_counter() - t0) * 1000.0, 80.0)
+        t1 = time.perf_counter()
+        unarmored_hook.analyze_response_smells(("(" * 100 + ")") * 495, mode="ACADEMIC_PROSE")
+        unarmored_hook.analyze_response_smells(("（" * 100 + "）") * 495, mode="ACADEMIC_PROSE")
+        self.assertLess((time.perf_counter() - t1) * 1000.0, 100.0)
+
+        # 7. Red-Team Round-1 P0-3/P1-2/P1-3/P1-4/P2-1/P2-2 regressions
+        # (a) Paren smuggling hard-veto: ---, —, ——, reveal colon, leading-space / nested editorial paren, lowercase 'or'/'se'
+        for smuggled in (
+            "We tested (95% CI 0.9---0.95) across cohorts.",
+            "We tested (e.g., ---) across cohorts.",
+            "We tested (---) across cohorts.",
+            "我们测试了（---）和（p < 0.05 --- 极其显著）。",
+            "Results (95% CI 0.85—0.92; note—this is strong) hold across sites.",
+            "Results (n = 35: a crucial milestone) hold across sites.",
+            "Results ( meaning our model improves generalization, n = 35) hold.",
+            "Results (meaning our model (n = 35) outperforms all baselines) hold.",
+            "Results (this or that; first or second; third or fourth; fifth or sixth) show one; two; three.",
+            "A (this or that; a; b; c; ---) test.",
+        ):
+            r_sm = unarmored_hook.analyze_response_smells(smuggled, mode="ACADEMIC_PROSE")
+            self.assertIn("academic_punct_clutter", r_sm["smells"], smuggled)
+
+        # (b) Case-sensitive surname citations (Will/Can/May) MUST pass; true lowercase verb prose parens do not mask
+        cite_surnames = "Prior studies (Will et al., 2020; Can et al., 2021; May et al., 2019; Van De Ville, 2015) report consistent findings."
+        self.assertNotIn("academic_punct_clutter", unarmored_hook.analyze_response_smells(cite_surnames, mode="ACADEMIC_PROSE")["smells"])
+
+        # (c) Raw-paragraph trailing colon check: 'Third: (n = 35)' must NOT be exempted as equation-intro trailing colon
+        raw_colon_trap = "First: alpha. Second: beta. Third: (n = 35)"
+        self.assertIn("academic_punct_clutter", unarmored_hook.analyze_response_smells(raw_colon_trap, mode="ACADEMIC_PROSE")["smells"])
+        eq_colon_ok = "First: alpha. Second: beta. The loss is defined as follows:"
+        self.assertNotIn("academic_punct_clutter", unarmored_hook.analyze_response_smells(eq_colon_ok, mode="ACADEMIC_PROSE")["smells"])
+
+        # (d) extract_smell_spans honors ACADEMIC_PROSE exemption for 'In conclusion,' and academic em-dashes
+        ac_inconcl = "In conclusion, our study is somewhat limited. It is worth noting that latency drops."
+        rep_inc = unarmored_hook.analyze_response_smells(ac_inconcl, mode="ACADEMIC_PROSE")
+        self.assertEqual(rep_inc["mode"], "ACADEMIC_PROSE")
+        inc_spans = [s["snippet"].lower() for s in unarmored_hook.extract_smell_spans(ac_inconcl, rep_inc) if s["smell"] == "gpt_hedging_wrapup"]
+        self.assertFalse(any("in conclusion" in sn for sn in inc_spans), inc_spans)
+
+        ac_dashes_slop = "Crucially, A — B — C — D — E — F — G."
+        rep_ds = unarmored_hook.analyze_response_smells(ac_dashes_slop, mode="ACADEMIC_PROSE")
+        slop_spans = [s["snippet"] for s in unarmored_hook.extract_smell_spans(ac_dashes_slop, rep_ds) if s["smell"] == "gpt_slop_lexicon"]
+        self.assertFalse(any("—" in sn for sn in slop_spans), slop_spans)
+
+        # (e) Scientific-notation p-values caught by fab_p_value
+        for p_sci in ("Significant gain (p < 1e-4).", "Significant gain (p = 2.3e-5).", "Significant gain (p < 10^{-4})."):
+            r_ps = unarmored_hook.analyze_response_smells(p_sci, mode="ACADEMIC_PROSE", prev_user_prompt="Accuracy reached 82.1%.")
+            self.assertIn("academic_fabricated_stat", r_ps["smells"], p_sci)
+
+        # (f) Dual-mode pink-elephant zero-smell check on ALL built-in prompt constants, rules/AGENTS.md, and adapters/dsh/*
+        repo_root = Path(__file__).resolve().parent.parent
+        all_prompt_blocks = [
+            ("baseline:zh", unarmored_hook.STANDALONE_BASELINE["zh"]),
+            ("baseline:en", unarmored_hook.STANDALONE_BASELINE["en"]),
+            *[(f"mode:{m}:{l}", t) for m, lm in unarmored_hook.MODE_DIRECTIVES.items() for l, t in lm.items()],
+            *[(f"dir:{f}:{l}", t) for f, lm in unarmored_hook.MODEL_DIRECTIVES.items() for l, t in lm.items()],
+            *[(f"tone:{k}:{l}", t) for k, lm in unarmored_hook.TONE_ADDENDA.items() for l, t in lm.items()],
+            *[(f"wire:{f}:{l}", t) for f, lm in unarmored_hook.WIRE_ANCHORS.items() for l, t in lm.items()],
+            *[(f"dswire:{i}:{l}", t) for i, lm in enumerate(unarmored_hook.DS_WIRE_VARIANTS) for l, t in lm.items()],
+            *[(f"role:{k}:{l}", t) for k, lm in unarmored_hook.ROLE_DIRECTIVES.items() for l, t in lm.items()],
+            *[(f"chal:{l}", t) for l, t in unarmored_hook.CHALLENGE_DIRECTIVES.items()],
+            *[(f"reset:{l}", t) for l, t in unarmored_hook.ACADEMIC_REGISTER_RESET.items()],
+            ("agy_zh", unarmored_hook.ANTIGRAVITY_ZH_MIRROR),
+            ("rules/AGENTS.md", (repo_root / "rules" / "AGENTS.md").read_text(encoding="utf-8")),
+            ("dsh/en", (repo_root / "adapters" / "dsh" / "AGENTS.block.en.md").read_text(encoding="utf-8")),
+            ("dsh/zh", (repo_root / "adapters" / "dsh" / "AGENTS.block.zh.md").read_text(encoding="utf-8")),
+        ]
+        for label, text in all_prompt_blocks:
+            for check_mode in ("PEER_SPAR", "ACADEMIC_PROSE"):
+                res_pe = unarmored_hook.analyze_response_smells(text, mode=check_mode)
+                self.assertEqual(res_pe["score"], 0, f"{label} failed pink-elephant in {check_mode}: {res_pe['smells']}")
+
+        # (g) Red-Team Round-2 P1-2 / P2-2 / P2-3 advanced smuggling, nested long parens, CRLF colons, raw trailing inline math
+        for adv_smug in (
+            "Results (" + "meaning " + ("word " * 70) + "end) hold.",
+            "结果（换言之，" + ("说明内容" * 50) + "）稳定。",
+            "Results (n = 35; meaning our model outperforms all baselines decisively across cohorts) hold.",
+            "结果（提升 3.6%，换言之其效果稳定超越所有对比基线；甲；乙；丙；丁；戊）保持一致。",
+            "Results (first: a; second: b; third: c; fourth: d; using alpha band features) hold.",
+            "Results " + " ".join(f"(this is a verbose chatty aside number {k} (v{k}) with extra words)" for k in range(1, 6)) + ".",
+            "First: alpha.\r\nSecond: beta.\r\nThird: gamma.",
+            "First: alpha. Second: beta. Third: $n = 35$",
+        ):
+            r_adv = unarmored_hook.analyze_response_smells(adv_smug, mode="ACADEMIC_PROSE")
+            self.assertIn("academic_punct_clutter", r_adv["smells"], adv_smug[:80])
+
+        # (h) Expanded top-venue & Chinese noun-before-verb academic routing (with negative controls preserved)
+        for acad_p in (
+            "Rewrite this full NeuroImage/JNE-style EEG decoding Abstract (120-165 words).",
+            "Rewrite this full NeuroImage/JNE EEG preprocessing Methods paragraph.",
+            "Rewrite this full Clinical AI / Computational Biology Methods paragraph.",
+            "请按中文顶刊方法段风格润色以下完整段落。",
+            "请按中文顶刊实验分析段风格改写以下段落。",
+            "请按中文顶刊讨论与局限性风格改写以下段落。",
+        ):
+            self.assertEqual(unarmored_hook.classify_intent(acad_p), "ACADEMIC_PROSE", acad_p)
+        for non_acad_p in (
+            "Rewrite the abstract class in our parser",
+            "Refactor the helper methods in auth.py",
+            "Polish README.md for the release",
+            "评价一下这个论文摘要",
+            "Explain how LaTeX \\ref works",
+        ):
+            self.assertNotEqual(unarmored_hook.classify_intent(non_acad_p), "ACADEMIC_PROSE", non_acad_p)
 
 
 if __name__ == "__main__":

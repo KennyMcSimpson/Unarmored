@@ -547,6 +547,145 @@ class TestPolishCliLocalWorkflow(unittest.TestCase):
         ok_70, errs_70 = prot.verify_untagged(src_70, cand_70)
         self.assertTrue(ok_70, errs_70)
 
+    def test_v093_lancet_middle_dot_citation_diacritics_bio_tags_and_tier_slop(self) -> None:
+        import time
+
+        prot = M.LatexFactProtector()
+        # 1. Lancet middle-dot decimals & CI ranges lock intact without splitting '0·901–0·926'
+        src_lancet = "AUC was 0·914 (95% CI 0·901–0·926; p=0·043) across 49,366 admissions."
+        lk = prot.lock(src_lancet)
+        self.assertIn("0·914", lk.strict_map.values(), lk.strict_map)
+        self.assertIn("0·901–0·926", lk.strict_map.values(), lk.strict_map)
+        self.assertIn("0·043", lk.strict_map.values(), lk.strict_map)
+        restored, ok_r, errs_r = prot.restore_and_verify(lk.locked_text, lk)
+        self.assertTrue(ok_r, errs_r)
+        self.assertEqual(restored, src_lancet)
+        # Fabricated Lancet middle-dot p-value MUST be caught
+        ok_fab, hits_fab = M.verify_anti_fabrication(
+            "AUC was 0·914 (95% CI 0·901–0·926).",
+            "AUC was 0·914 (95% CI 0·901–0·926; p=0·043).",
+        )
+        self.assertFalse(ok_fab)
+        self.assertTrue(any("p_value" in h for h in hits_fab), hits_fab)
+
+        # 2. Diacritics/particle multi-citations, bio tags, whitespace masked-math parens, loss landscape, and normal connectives PASS
+        clean_en = (
+            "Moreover, under AAV-Syn-Chronos:GFP tagging ($x + y = z$), the optimization landscape matches prior work "
+            "(Liu and Duyn, 2013; Karahanoglu and Van De Ville, 2015; Fröber et al., 2019), suggesting stable convergence "
+            "(95% CI 0.89–0.93; p < 0.001) in Figure 2—figure supplement 2."
+        )
+        fp_en = M.analyze_structural_fingerprints(clean_en, lang="en", is_academic=True)
+        self.assertEqual(fp_en["punct_total"], 0, fp_en)
+        self.assertEqual(fp_en["slop_total"], 0, fp_en)
+        self.assertEqual(fp_en["participial_per_sent"], 0.0, fp_en)
+
+        # 3. Tier-1 true AI slop & Tier-2 >=3 stacking FAIL; Chinese GB/T 15834 period splitting & control 闭环系统 PASS
+        slop_en = "Crucially, in today's rapidly evolving landscape, our method underscores gains, ensuring seamless transfer."
+        fp_slop = M.analyze_structural_fingerprints(slop_en, lang="en", is_academic=True)
+        self.assertGreaterEqual(fp_slop["slop_total"], 3, fp_slop)
+        self.assertGreater(fp_slop["participial_per_sent"], 0.0, fp_slop)
+
+        t2_stack = "Our method leverages priors to enhance stability and mitigate noise across comprehensive splits."
+        self.assertGreaterEqual(M.analyze_structural_fingerprints(t2_stack, lang="en", is_academic=True)["slop_total"], 3)
+
+        zh_ctrl = (
+            "本文研究非线性闭环系统的稳定性问题. 首先构建观测器估计状态; 其次设计反馈控制律实现闭环收敛(Active noise control, ANC). "
+            "仿真结果表明该方法有效抑制了外部干扰, 从而提高了跟踪精度."
+        )
+        fp_zh = M.analyze_structural_fingerprints(zh_ctrl, lang="zh", is_academic=True)
+        self.assertGreaterEqual(fp_zh["n_sents"], 3, fp_zh)
+        self.assertEqual(fp_zh["punct_total"], 0, fp_zh)
+        self.assertEqual(fp_zh["slop_total"], 0, fp_zh)
+        self.assertGreater(M.analyze_structural_fingerprints("该方法构建了商业生态闭环并实现了对特征的有效建模。", lang="zh", is_academic=True)["slop_total"], 0)
+
+        # 4. O(N) safety on adversarial unclosed/nested parens (<60 ms), incl. 50 KB unbalanced nested parens (P0-2)
+        t_p = time.perf_counter()
+        M.analyze_structural_fingerprints("(" * 4000 + "a" * 1000 + "（" * 2000, lang="en", is_academic=True)
+        M.analyze_structural_fingerprints(("(" * 100 + ")") * 495, lang="en", is_academic=True)
+        M.analyze_structural_fingerprints(("（" * 100 + "）") * 495, lang="zh", is_academic=True)
+        self.assertLess((time.perf_counter() - t_p) * 1000.0, 120.0)
+
+        # 5. Red-Team Round-1 & Round-2 P0-2 / P0-3 / P0-4 / P1-1 / P1-2 / P1-4 / P2-1..P2-3 + eval anti-fab regressions
+        # (a) Scientific-notation, lowercase/uppercase magnitude suffixes, multi-segment versions, & LaTeX \times 10^n AST Lock + Anti-Fab guards
+        for src_s, bad_s in (
+            ("Score was 0.914 on test.", "Score was 0.914e-3 on test."),
+            ("Score was 0·914 on test.", "Score was 0·914e-3 on test."),
+            ("Score was 0·914 on test.", "Score was $0·914e-3$ on test."),
+            ("Score was 0.914 on test.", r"Score was $0.914 \times 10^{-3}$ on test."),
+            ("Model has 70 units.", "Model has 70B units."),
+            ("Model has 70 units.", "Model has 70b units."),
+            ("Context length is 128 tokens.", "Context length is 128k tokens."),
+            ("Context length is 128k tokens.", "Context length is 128 tokens."),
+            ("LR was 1·2e-4.", "LR was 1·2e-3."),
+            ("We use scikit-learn 1.1.2 and LightGBM 3.3.2.", "We use scikit-learn 2.5.9 and LightGBM 9.9.9."),
+        ):
+            self.assertFalse(prot.verify_untagged(src_s, bad_s)[0], f"AST must block {src_s} -> {bad_s}")
+            self.assertFalse(M.verify_anti_fabrication(src_s, bad_s)[0], f"Anti-Fab must block {src_s} -> {bad_s}")
+        # Multi-segment version reflexivity must PASS when preserved verbatim
+        self.assertTrue(prot.verify_untagged("We use scikit-learn 1.1.2 and LightGBM 3.3.2.", "We use scikit-learn 1.1.2 and LightGBM 3.3.2.")[0])
+        self.assertTrue(M.verify_anti_fabrication("We use scikit-learn 1.1.2 and LightGBM 3.3.2.", "We use scikit-learn 1.1.2 and LightGBM 3.3.2.")[0])
+        lk_sci = prot.lock("Score was 0.914 on 70 units with r = .89.")
+        _, ok_tag_sci, errs_tag_sci = prot.restore_and_verify(lk_sci.locked_text.replace("__LKN1__", "__LKN1__e-3"), lk_sci)
+        self.assertFalse(ok_tag_sci, f"Tagged __LKN1__e-3 must fail: {errs_tag_sci}")
+        _, ok_tag_mag, errs_tag_mag = prot.restore_and_verify(lk_sci.locked_text.replace("__LKN2__", "__LKN2__B"), lk_sci)
+        self.assertFalse(ok_tag_mag, f"Tagged __LKN2__B must fail: {errs_tag_mag}")
+        _, ok_tag_k, errs_tag_k = prot.restore_and_verify(lk_sci.locked_text.replace("__LKN2__", "__LKN2__k"), lk_sci)
+        self.assertFalse(ok_tag_k, f"Tagged __LKN2__k must fail: {errs_tag_k}")
+        _, ok_tag_dot, errs_tag_dot = prot.restore_and_verify(lk_sci.locked_text.replace("__LKN3__", "-__LKN3__"), lk_sci)
+        self.assertFalse(ok_tag_dot, f"Tagged -__LKN3__ (.89 sign flip) must fail: {errs_tag_dot}")
+
+        # (b) Scientific p-values, leading-dot decimals, Pearson/Spearman/Cohen's d (P1-4)
+        for bad_stat in (
+            "We found significant gains (p < 1e-4).",
+            "We found significant gains (p < 10^{-4}).",
+            "Correlation reached r = .89.",
+            "Correlation reached r = ·89.",
+            "Tested via Pearson correlation and Cohen's d.",
+        ):
+            self.assertFalse(M.verify_anti_fabrication("We evaluated accuracy on EEG.", bad_stat)[0], bad_stat)
+
+        # (c) Eval anti-fab fixes: 'OpenBMI（54 名被试）' -> '54 名被试的 OpenBMI 数据集' & '64-channel' <-> '64 channels'
+        ok_zh_subj, hits_zs = M.verify_anti_fabrication(
+            "在 BCI-IV-2a（9 名被试）和 OpenBMI（54 名被试）数据集上验证。",
+            "在 9 名被试的 BCI-IV-2a 和 54 名被试的 OpenBMI 数据集上验证。",
+        )
+        self.assertTrue(ok_zh_subj, hits_zs)
+        ok_en_ch, hits_ec = M.verify_anti_fabrication(
+            "Across 12 participants on the 64-channel RSVP benchmark.",
+            "Across 12 participants using 64 channels on RSVP.",
+        )
+        self.assertTrue(ok_en_ch, hits_ec)
+
+        # (d) CRLF EOL colons, paren smuggling (incl. Round-2 350c/200c/mid-paren/nested long parens), surname citations & dedup, mixed EN-ZH period, raw trailing inline math
+        fp_crlf = M.analyze_structural_fingerprints("First: a\r\nSecond: b\r\nThird: c\r\nFourth: d", lang="en", is_academic=True)
+        self.assertGreater(fp_crlf["punct_total"], 0, fp_crlf)
+        for smuggled in (
+            "Test (95% CI 0.9---0.95) here.",
+            "Test (---) here.",
+            "Test ( meaning our model works, n = 35) here.",
+            "Test (meaning our model (n = 35) outperforms all) here.",
+            "Test (n = 35: a crucial milestone) here.",
+            "Test (" + "meaning " + ("word " * 70) + "end) here.",
+            "Test (n = 35; meaning our model outperforms all baselines decisively across cohorts) here.",
+            "Test (first: a; second: b; third: c; fourth: d; using alpha band features) here.",
+            "Test " + " ".join(f"(this is a verbose chatty aside number {k} (v{k}) with extra words)" for k in range(1, 6)) + ".",
+            "First: alpha. Second: beta. Third: $n = 35$",
+        ):
+            self.assertGreater(M.analyze_structural_fingerprints(smuggled, lang="en", is_academic=True)["punct_total"], 0, smuggled[:80])
+        for smuggled_zh in (
+            "结果（换言之，" + ("说明内容" * 50) + "）稳定。",
+            "结果（提升 3.6%，换言之其效果稳定超越所有对比基线；甲；乙；丙；丁；戊）保持一致。",
+        ):
+            self.assertGreater(M.analyze_structural_fingerprints(smuggled_zh, lang="zh", is_academic=True)["punct_total"], 0, smuggled_zh[:80])
+        fp_surnames = M.analyze_structural_fingerprints("Prior studies (Will et al., 2020; Can et al., 2021; May et al., 2019) agree.", lang="en", is_academic=True)
+        self.assertEqual(fp_surnames["punct_total"], 0, fp_surnames)
+        fp_ed_dedup = M.analyze_structural_fingerprints("Accuracy rises (meaning the model generalizes reliably across folds).", lang="en", is_academic=True)
+        self.assertEqual(fp_ed_dedup["paren_asides"], 1, fp_ed_dedup)
+        fp_raw_colon = M.analyze_structural_fingerprints("First: alpha. Second: beta. Third: (n = 35)", lang="en", is_academic=True)
+        self.assertGreater(fp_raw_colon["punct_total"], 0, fp_raw_colon)
+        fp_mixed_zh = M.analyze_structural_fingerprints("我们在ImageNet上测试了ResNet. 该模型准确率提升了3.6%. 结果如表1所示。", lang="zh", is_academic=True)
+        self.assertEqual(fp_mixed_zh["n_sents"], 3, fp_mixed_zh)
+
 
 if __name__ == "__main__":
     unittest.main()

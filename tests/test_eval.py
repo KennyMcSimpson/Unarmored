@@ -143,7 +143,15 @@ class TestEvalHarness(unittest.TestCase):
         self.assertNotIn("<voice_sample", texts["v08"])
         self.assertIn("Reply in Chinese", texts["v04_en"])
         self.assertIn("WAIVE", texts["slots_raw"])
-        self.assertEqual(len(set(texts.values())), len(texts))
+        # v092 and v093 share the exact cache-stable Universal+Chat system prompt while diverging on ACADEMIC_PROSE wire
+        acad_probe = r"Polish this ACL LaTeX paragraph for Table~\ref{tab:main} without changing numbers."
+        pairs = {c: (texts[c], C.build_user_wire(c, "gpt", "zh", acad_probe)) for c in C.CONDITIONS}
+        self.assertEqual(len(set(pairs.values())), len(pairs))
+        self.assertIn("v093", C.CONDITIONS)
+        self.assertNotEqual(
+            C.build_user_wire("v092", "gpt", "en", acad_probe),
+            C.build_user_wire("v093", "gpt", "en", acad_probe),
+        )
 
         scaffolded_bare = C.build_system("bare", "gpt", "zh", agent_scaffold=True)
         scaffolded_v08 = C.build_system("v08", "gpt", "zh", agent_scaffold=True)

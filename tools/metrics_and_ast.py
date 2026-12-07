@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # ---------------------------------------------------------------------------
-# 1. O(N) Linear LaTeX Math Masking (parity with Unarmored v0.9.0)
+# 1. O(N) Linear LaTeX Math Masking (parity with Unarmored v0.9.3)
 # ---------------------------------------------------------------------------
 
 MATH_ENVS = (
@@ -211,7 +211,7 @@ _FACT_UNIT_ZH = r"(?:名被试|个被试|位被试|(?<!跨)被试(?![间内级])
 _FACT_UNIT_ZH_HEAD = r"(?:(?<!跨)被试(?![间内级])|通道|随机种子|数据集|模型)"
 _ZH_MOD_GUARD = (
     r"(?:(?![0-9一二两三四五六七八九十名个位组种套类折层了着过把将向给至到使让，。、；：！？\n])"
-    r"(?!(?:被(?!试)|处理|预测|训练|评估|提取|生成|输出|包含|涵盖|衡量|观察|用于|用来|送入|输入|构成|组成|映射|驱动|对比了|比较了|测试(?!集|数据)|验证(?!集|数据)))"
+    r"(?!(?:被(?!试)|(?<!跨)被试|通道|数据集|模型|随机种子|处理|预测|训练|评估|提取|生成|输出|包含|涵盖|衡量|观察|用于|用来|送入|输入|构成|组成|映射|驱动|对比了|比较了|测试(?!集|数据)|验证(?!集|数据)))"
     r"[A-Za-z\u4e00-\u9fff -]){1,14}?"
 )
 STRICT_SINGLE_DIGIT_FACT_RE = re.compile(
@@ -224,7 +224,7 @@ STRICT_WORD_COUNT_FACT_RE = re.compile(
     re.IGNORECASE,
 )
 _FAB_COUNT_EN_RE = re.compile(
-    rf"\b([1-9]\d{{0,8}}|one|two|three|four|five|six|seven|eight|nine)[ \t]+({_FACT_UNIT_EN})\b",
+    rf"\b([1-9]\d{{0,8}}|one|two|three|four|five|six|seven|eight|nine)[ \t-]+({_FACT_UNIT_EN})\b",
     re.IGNORECASE,
 )
 _FAB_COUNT_ZH_RE = re.compile(
@@ -237,28 +237,33 @@ _DIGIT_TO_ZH_WORDS = {
     "6": ("六",), "7": ("七",), "8": ("八",), "9": ("九",), "10": ("十",),
 }
 
-# Strict multiset numeric & range patterns (outside already locked math/cmd/entity spans; CJK-safe boundaries!)
+_NUM_RIGHT_BOUND = r"(?!(?:[0-9]|[.·][0-9]|[eE][+-]?\d|[ \t]*(?:\\times|×)[ \t]*10\^\{?[+-]?\d+\}?|\\?%|[BMKGTbmk](?![A-Za-z0-9_])))"
+
+# Strict multiset numeric & range patterns (outside already locked math/cmd/entity spans; CJK-safe, Lancet `·`, versions, & sci/mag safe!)
 STRICT_NUM_RE = re.compile(
     r"(?:"
-    r"(?<![A-Za-z0-9_.])[+-]?\d+(?:\.\d+)?\s*(?:--|–|to|±|\+/-)\s*[+-]?\d+(?:\.\d+)?(?:\\?%)?"
-    r"|(?<![A-Za-z0-9_.])\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?(?![A-Za-z0-9_.])"
-    r"|(?<![A-Za-z0-9_.])[+-]?\d+(?:\.\d+)?[eE][+-]?\d+(?:\\?%)?"
-    r"|(?<![A-Za-z0-9_.])[+-]?\d+(?:\.\d+)?(?:\\?%)"
-    r"|(?<![A-Za-z0-9_.])[+-]?\d+\.\d+"
-    r"|(?<![A-Za-z0-9_.])\d+(?:\.\d+)?[BMK](?![A-Za-z0-9_.])"
-    r"|(?<![A-Za-z0-9_.])[+-]\d+(?![A-Za-z0-9_.])"
-    r"|(?<![A-Za-z0-9_.])\d{2,}(?![A-Za-z0-9_.])"
-    r")"
+    r"(?<![A-Za-z0-9_.·])[+-]?\d+(?:[.·]\d+)?\s*(?:--|–|to|±|\+/-)\s*[+-]?\d+(?:[.·]\d+)?(?:\\?%)?"
+    r"|(?<![A-Za-z0-9_.·])\d+(?:[.·]\d+)?\s*/\s*\d+(?:[.·]\d+)?(?![A-Za-z0-9_.·])"
+    r"|(?<![A-Za-z0-9_.·])[+-]?\d+(?:[.·]\d+)?[ \t]*(?:\\times|×)[ \t]*10\^\{?[+-]?\d+\}?"
+    r"|(?<![A-Za-z0-9_.·])[+-]?\d+(?:[.·]\d+)?[eE][+-]?\d+(?:\\?%)?" + _NUM_RIGHT_BOUND
+    + r"|(?<![A-Za-z0-9_.·])\d+(?:\.\d+){2,}" + _NUM_RIGHT_BOUND
+    + r"|(?<![A-Za-z0-9_.·])[+-]?\d+(?:[.·]\d+)?(?:\\?%)"
+    r"|(?<![A-Za-z0-9_.·])[+-]?\d+[.·]\d+" + _NUM_RIGHT_BOUND
+    + r"|(?<![A-Za-z0-9_.·])[+-]?[.·]\d+(?:[eE][+-]?\d+)?(?:\\?%)?" + _NUM_RIGHT_BOUND
+    + r"|(?<![A-Za-z0-9_.·])\d+(?:[.·]\d+)?[BMKGTbmk](?![A-Za-z0-9_.·])"
+    r"|(?<![A-Za-z0-9_.·])[+-]\d+" + _NUM_RIGHT_BOUND
+    + r"|(?<![A-Za-z0-9_.·])\d{2,}" + _NUM_RIGHT_BOUND
+    + r")"
 )
 
 
 def _count_bounded_literal(text: str, needle: str) -> int:
-    """Count verbatim occurrences of `needle` with numeric/sign boundaries so '10' never matches inside '100' or '-10%'."""
+    """Count verbatim occurrences of `needle` with numeric/sign/sci/magnitude boundaries so '0.914' never matches '0.914e-3' or '70' inside '70B'."""
     if not needle:
         return 0
     esc = re.escape(needle)
-    left = r"(?<![0-9.+\-])" if (needle[0].isdigit() or needle[0] in "+-") else ""
-    right = r"(?!(?:[0-9]|\.[0-9]))" if needle[-1].isdigit() else ""
+    left = r"(?<![0-9.·+\-])" if (needle[0].isdigit() or needle[0] in "+-.·") else ""
+    right = _NUM_RIGHT_BOUND if needle[-1].isdigit() else ""
     if not left and not right:
         return text.count(needle)
     return len(re.findall(left + esc + right, text))
@@ -368,12 +373,23 @@ class LatexFactProtector:
         for tag, orig in lock.strict_map.items():
             expected = lock.strict_counts[tag]
             actual = out.count(tag)
-            # Detect sign-flip immediately prepended before an unsigned strict numeric tag (e.g. -__LKN1__)
-            if actual > 0 and orig and orig[0].isdigit():
-                src_signed = len(re.findall(r"(?<![A-Za-z0-9_])[+-]\s*" + re.escape(tag), lock.locked_text))
-                out_signed = len(re.findall(r"(?<![A-Za-z0-9_])[+-]\s*" + re.escape(tag), out))
-                if out_signed != src_signed:
-                    errors.append(f"sign_flip:{tag}(src_signed={src_signed},out_signed={out_signed},orig={orig!r})")
+            # Detect sign-flip or attached numeric/sci/magnitude corruption around numeric strict tags (e.g. -__LKN1__, __LKN1__e-3, __LKN1__k)
+            if actual > 0 and orig and (orig[0].isdigit() or orig[0] in "+-.·"):
+                if orig[0].isdigit() or orig[0] in ".·":
+                    src_signed = len(re.findall(r"(?<![A-Za-z0-9_])[+-]\s*" + re.escape(tag), lock.locked_text))
+                    out_signed = len(re.findall(r"(?<![A-Za-z0-9_])[+-]\s*" + re.escape(tag), out))
+                    if out_signed != src_signed:
+                        errors.append(f"sign_flip:{tag}(src_signed={src_signed},out_signed={out_signed},orig={orig!r})")
+                src_left = len(re.findall(r"[0-9.·]" + re.escape(tag), lock.locked_text))
+                out_left = len(re.findall(r"[0-9.·]" + re.escape(tag), out))
+                if out_left > src_left:
+                    errors.append(f"num_boundary_left:{tag}(orig={orig!r})")
+                if orig[-1].isdigit():
+                    r_pat = re.escape(tag) + r"(?:[0-9]|[.·][0-9]|[eE][+-]?\d|[ \t]*(?:\\times|×)[ \t]*10\^\{?[+-]?\d+\}?|\\?%|[BMKGTbmk](?![A-Za-z0-9_]))"
+                    src_right = len(re.findall(r_pat, lock.locked_text))
+                    out_right = len(re.findall(r_pat, out))
+                    if out_right > src_right:
+                        errors.append(f"num_boundary_right:{tag}(orig={orig!r})")
             # Also tolerate if model wrote the exact verbatim original directly instead of the tag (with numeric boundary!)
             if actual == 0 and orig in out:
                 actual = _count_bounded_literal(out, orig)
@@ -422,7 +438,16 @@ class LatexFactProtector:
 
         # Single-pass O(N) numeric literal index so >64 numbers wrapped into $...$ math never exhaust fallback_budget
         cand_plain_nums: dict[str, int] = {}
-        for m in re.finditer(r"(?<![0-9.+\-])[+-]?\d+(?:\.\d+)?(?:\\?%)?(?!(?:[0-9]|\.[0-9]))", candidate):
+        for m in re.finditer(
+            r"(?<![0-9.·+\-])(?:"
+            r"[+-]?\d+(?:[.·]\d+)?[ \t]*(?:\\times|×)[ \t]*10\^\{?[+-]?\d+\}?"
+            r"|\d+(?:\.\d+){2,}"
+            r"|[+-]?\d+(?:[.·]\d+)?(?:[eE][+-]?\d+)?(?:\\?%|[BMKGTbmk](?![A-Za-z0-9_]))?"
+            r"|[+-]?[.·]\d+(?:[eE][+-]?\d+)?(?:\\?%)?"
+            r")"
+            + _NUM_RIGHT_BOUND,
+            candidate,
+        ):
             tok = m.group(0)
             cand_plain_nums[tok] = cand_plain_nums.get(tok, 0) + 1
 
@@ -519,26 +544,41 @@ class LatexFactProtector:
 # ---------------------------------------------------------------------------
 
 FAB_PATTERNS = {
-    "p_value": re.compile(r"\bp\s*[<>=≤≥]\s*0?\.\d+", re.I),
-    "pm_errorbar": re.compile(r"(?:±|\+/-|\\pm)\s*\d+(?:\.\d+)?"),
-    "stat_test": re.compile(r"\b(?:Wilcoxon|Mann-Whitney|paired\s+t-test|t-test|ANOVA|Bonferroni|Kruskal-Wallis|Friedman|chi-square|Kolmogorov-Smirnov)\b", re.I),
+    "p_value": re.compile(r"\bp\s*[<>=≤≥]\s*(?:0?[.·]\d+(?:[eE][+-]?\d+)?|\d+(?:[.·]\d+)?[eE][+-]?\d+|10\^\{?-?\d+\}?)", re.I),
+    "pm_errorbar": re.compile(r"(?:±|\+/-|\\pm)\s*\d+(?:[.·]\d+)?"),
+    "stat_test": re.compile(r"\b(?:Wilcoxon|Mann-Whitney|paired\s+t-test|t-test|ANOVA|Bonferroni|Kruskal-Wallis|Friedman|chi-square|Kolmogorov-Smirnov|Pearson|Spearman|Cohen'?s\s+d)\b", re.I),
     "en_ref": re.compile(r"\b(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.|Section|Sec\.|Appendix)(?:[ \t]*~[ \t]*|[ \t]+)(?:\\ref\{[^}\n]{1,60}\}|\d+[a-z]?\b)", re.I),
     "zh_ref": re.compile(r"(?:(?<![方格模列样形款程代发图范地报插截草视拼])(?:表|图|式|公式)\s*\d+|第\s*[\d一二三四五六七八九十]+\s*[章节表图])"),
     "latex_cite": re.compile(r"\\cite[a-z]*\*?(?:\[[^\]]*\])*\{[^}]+\}"),
-    "decimal_or_pct": re.compile(r"(?<![A-Za-z0-9_.])[+-]?\d+\.\d+(?:\\?%)?|(?<![A-Za-z0-9_.])[+-]?\d+\\?%"),
+    "sci_or_mag": re.compile(
+        r"(?<![A-Za-z0-9_.·])[+-]?\d+(?:[.·]\d+)?[ \t]*(?:\\times|×)[ \t]*10\^\{?[+-]?\d+\}?"
+        r"|(?<![A-Za-z0-9_.·])[+-]?\d+(?:[.·]\d+)?[eE][+-]?\d+(?:\\?%)?" + _NUM_RIGHT_BOUND
+        + r"|(?<![A-Za-z0-9_.·])[+-]?\d+(?:[.·]\d+)?[BMKGTbmk](?![A-Za-z0-9_.·])"
+    ),
+    "decimal_or_pct": re.compile(
+        r"(?<![A-Za-z0-9_.·])(?:\d+(?:\.\d+){2,}|[+-]?\d+[.·]\d+(?:\\?%)?|[+-]?[.·]\d+(?:\\?%)?|[+-]?\d+\\?%)" + _NUM_RIGHT_BOUND
+    ),
 }
 
-_SRC_ALL_NUM_RE = re.compile(r"(?<![A-Za-z0-9_.])[+-]?\d+(?:\.\d+)?(?:\\?%)?(?![A-Za-z0-9_.])")
+_SRC_ALL_NUM_RE = re.compile(
+    r"(?<![A-Za-z0-9_.·])(?:"
+    r"[+-]?\d+(?:[.·]\d+)?[ \t]*(?:\\times|×)[ \t]*10\^\{?[+-]?\d+\}?"
+    r"|\d+(?:\.\d+){2,}"
+    r"|[+-]?\d+(?:[.·]\d+)?(?:[eE][+-]?\d+)?(?:\\?%|[BMKGTbmk](?![A-Za-z0-9_]))?"
+    r"|[+-]?[.·]\d+(?:[eE][+-]?\d+)?(?:\\?%)?"
+    r")"
+    + _NUM_RIGHT_BOUND
+)
 _RANGE_HYPHEN_RE = re.compile(r"(\d(?:\\?%)?)\s*(?:--|–)\s*(\d)")
 
 
 def _norm_fab_hit(kind: str, raw: str) -> str:
-    tok = re.sub(r"\s+", "", raw).lower()
+    tok = re.sub(r"\s+", "", raw).lower().replace("·", ".")
     if kind == "en_ref":
         tok = tok.replace("~", "")
     elif kind == "pm_errorbar":
         tok = tok.replace("\\pm", "±").replace("+/-", "±")
-    elif kind == "decimal_or_pct":
+    elif kind in ("decimal_or_pct", "sci_or_mag"):
         tok = tok.replace("\\%", "%").lstrip("+")
     return tok
 
@@ -590,11 +630,22 @@ def verify_anti_fabrication(source: str, candidate: str) -> tuple[bool, list[str
     fabricated: list[str] = []
 
     # Exact bounded numeric tokens in source (preserving sign without splitting '0.50--0.62' into '-0.62' or '7B' into '7')
-    src_num_exact = {m.group(0).replace("\\%", "%").lstrip("+") for m in _SRC_ALL_NUM_RE.finditer(src_range_clean)}
+    src_num_exact = {m.group(0).lower().replace("\\%", "%").replace("·", ".").lstrip("+") for m in _SRC_ALL_NUM_RE.finditer(src_range_clean)}
+    # Catch silent stripping of scientific/magnitude suffixes (e.g., '128k' -> '128', '70B' -> '70')
+    src_mag_stems: set[str] = set()
+    for m in FAB_PATTERNS["sci_or_mag"].finditer(src_range_clean):
+        sm = re.match(r"^[+-]?(\d+(?:[.·]\d+)?)", m.group(0))
+        if sm:
+            src_mag_stems.add(sm.group(1).replace("·", "."))
+    if src_mag_stems:
+        for m in _SRC_ALL_NUM_RE.finditer(cand_range_clean):
+            tok = m.group(0).lower().replace("\\%", "%").replace("·", ".").lstrip("+")
+            if tok in src_mag_stems and tok not in src_num_exact:
+                fabricated.append(f"stripped_mag:{m.group(0)}")
 
     for kind, pat in FAB_PATTERNS.items():
-        src_scan = src_range_clean if kind == "decimal_or_pct" else src_norm
-        cand_scan = cand_range_clean if kind == "decimal_or_pct" else cand_norm
+        src_scan = src_range_clean if kind in ("decimal_or_pct", "sci_or_mag") else src_norm
+        cand_scan = cand_range_clean if kind in ("decimal_or_pct", "sci_or_mag") else cand_norm
         src_hits = {_norm_fab_hit(kind, m.group(0)) for m in pat.finditer(src_scan)}
         for m in pat.finditer(cand_scan):
             tok = _norm_fab_hit(kind, m.group(0))
@@ -627,37 +678,54 @@ def verify_anti_fabrication(source: str, candidate: str) -> tuple[bool, list[str
 
 
 # ---------------------------------------------------------------------------
-# 4. Structural AI-Fingerprint & Style Analyzer
+# 4. Structural AI-Fingerprint & Style Analyzer (Pre-2023 Top-Venue Calibrated)
 # ---------------------------------------------------------------------------
 
-EN_PARTICIPIAL_TRAIL_RE = re.compile(
+EN_PLAIN_PARTICIPIAL_RE = re.compile(
     r",\s+(?:thereby\s+|thus\s+|effectively\s+|ultimately\s+)?[a-z]{4,}ing\b"
+)
+# High-precision AI promotional participial tails (aligned with unarmored_hook & Agent-09 14x post-2023 surge)
+EN_PARTICIPIAL_TRAIL_RE = re.compile(
+    r",\s*(?:(?:thereby|thus|effectively|ultimately)\s+(?:enabling|enhancing|improving|achieving|yielding|demonstrating|facilitating|highlighting|underscoring|ensuring|fostering|paving|showcasing|streamlining|bolstering)\b"
+    r"|(?:thereby\s+|thus\s+|effectively\s+)?(?:highlighting\s+the\s+(?:critical\s+|vital\s+)?importance\s+of|ensuring\s+seamless\s+\w+|fostering\s+a\s+(?:culture|sense|more)\s+of|underscoring\s+the\s+(?:need\s+for|indispensable)|paving\s+the\s+way\s+for|demonstrating\s+the\s+robustness\s+of\s+our\s+holistic)\b"
+    r"|(?:underscoring|showcasing|fostering|streamlining|bolstering)\b"
+    r"|(?:offering|ensuring|highlighting|facilitating|enhancing|enabling)\s+(?:a\s+|an\s+|the\s+|more\s+|greater\s+|better\s+|superior\s+)?(?:seamless|robust|comprehensive|holistic|transformative|pivotal|crucial|vital|significant|superior|consistent|reliable|generalizable|scalable|efficient|effective|promising|novel|valuable|key|deeper|nuanced|broader)\b)",
+    re.I,
 )
 EN_NOMINALIZATION_RE = re.compile(
     r"\b[a-z]{4,}(?:tion|sion|ment|ity|ness|ance|ence)\b", re.I
 )
+# Tier-1 high-precision post-2023 AI slop (near-0% FP on 30,284 pre-ChatGPT top-venue paragraphs)
 EN_WEAK_VERB_RE = re.compile(
     r"\b(?:plays?\s+a\s+(?:crucial|key|vital|pivotal|critical)\s+role|"
-    r"facilitates?|underscores?|highlights?|showcases?|leverages?|utilizes?|"
+    r"underscores?|showcases?|streamlines?|bolsters?|"
     r"enables?\s+the\s+[a-z]+(?:tion|ment|ity)|provides?\s+a\s+comprehensive)\b",
     re.I,
 )
 EN_CLICHE_RE = re.compile(
-    r"\b(?:crucially|notably|furthermore|moreover|additionally|consequently|importantly|"
-    r"it\s+is\s+worth\s+noting|it\s+should\s+be\s+noted|delve\s+into|tapestry|landscape|"
+    r"\b(?:crucially|"
+    r"it\s+is\s+worth\s+noting|it\s+should\s+be\s+noted|delve(?:s|d|ing)?\s+into|tapestry|"
+    r"(?:evolving|rapidly\s+evolving|ever-evolving|current|modern|broader|competitive|digital|technological|AI|research)\s+landscape|"
     r"paradigm\s+shift|game-?changer|groundbreaking|revolutionary|transformative|"
     r"rigorously\s+interrogate|surgically\s+intervene|underlying\s+causal\s+dynamics|"
-    r"robust\s+framework|holistic\s+approach|seamless(?:ly)?|nuanced\s+understanding|"
+    r"robust\s+framework|holistic\s+approach|seamless(?:ly)?\s+(?:integrat|combin|bridg|adapt|align|incorporat|connect)\w*|nuanced\s+understanding|"
     r"proves?\s+universal(?:ly)?\s+effective|a\s+testament\s+to|paves?\s+the\s+way|"
+    r"poses?\s+a\s+(?:significant|major|formidable|critical)\s+challenge|"
+    r"pivotal(?!\s+(?:test|quantit|statistic|distribution))|"
     r"in\s+the\s+realm\s+of|navigating\s+the\s+complexities|ever-evolving)\b",
+    re.I,
+)
+# Tier-2 moderate post-2023 drift lexicon: harmless in isolation, flagged ONLY when >=3 stack in one paragraph
+EN_TIER2_DRIFT_RE = re.compile(
+    r"\b(?:leverages?|enhances?|mitigates?|comprehensive(?:ly)?|additionally|tailored|facilitates?|highlights?|advancements?)\b",
     re.I,
 )
 EN_SELF_SABOTAGE_RE = re.compile(
     r"\b(?:we\s+must\s+admit|"
-    r"our\s+(?:study|work|approach|method|analysis|evaluation)\s+(?:is|remains)\s+(?:somewhat\s+)?limited|"
-    r"(?:effectiveness|impact|scope)\s+is\s+(?:somewhat\s+)?limited|"
+    r"our\s+(?:study|work|approach|method|analysis|evaluation)\s+(?:is|remains)\s+(?:somewhat\s+)?limited(?![ \t]+(?:to|by)\b)|"
+    r"(?:effectiveness|impact|scope)\s+is\s+(?:somewhat\s+)?limited(?![ \t]+(?:to|by)\b)|"
     r"somewhat\s+limited|"
-    r"(?:merely\s+)?an\s+initial\s+step|early\s+contribution|"
+    r"(?:merely|only|just)\s+an\s+initial\s+step|(?:represents?|serves?\s+as)\s+an\s+initial\s+step|early\s+contribution|"
     r"(?:highlighting|indicating|suggesting)\s+the\s+need\s+for\s+(?:further|future)|"
     r"further\s+(?:work|research)\s+is\s+needed(?:\s+to\s+address)?|"
     r"remains?\s+an\s+open\s+challenge\s+for\s+future\s+work|"
@@ -667,12 +735,12 @@ EN_SELF_SABOTAGE_RE = re.compile(
 )
 
 ZH_PARTICIPIAL_TRAIL_RE = re.compile(
-    r"，(?:从而|进而|进而实现|进一步(?:提升|增强|促进|改善)|不仅[^，。]{2,18}而且)"
+    r"[，,]\s*(?:从而(?:有效|充分|显著|全面)?(?:实现了|确保了|构建了|赋能了|证明了|揭示了|提升了|增强了|改善了|解决了)[^。；\n]{2,25}(?:闭环|升级|跃升|演进|全面超越|鲁棒性|泛化(?:能力)?|表征(?:能力)?|协同优化|理论意义|核心瓶颈|关键难题)|进而为[^。；\n]{2,22}奠定(?:了)?坚实基础)"
 )
 ZH_CLICHE_RE = re.compile(
     r"(?:值得注意的是|需要指出的是|综上所述|总而言之|毋庸置疑|不言而喻|显而易见|"
-    r"赋能|抓手|闭环|深度融合|强力驱动|范式变革|里程碑式|全面超越|随着[^，。\n]{1,18}的(?:飞速|快速|不断|蓬勃)发展|"
-    r"我们可以看到|由此可见|基于上述分析)"
+    r"赋能|抓手|(?:生态|商业|业务|价值|服务|数据|赋能|完整|完美)闭环|强力驱动|范式变革|里程碑式|全面超越|随着[^，。\n]{1,18}的(?:飞速|快速|不断|蓬勃)发展|"
+    r"我们可以看到|由此可见|基于上述分析|表现出优异的[^，。\n]{1,12}性能|实现了对[^，。\n]{2,16}的有效(?:建模|提取|对齐|融合|捕获))"
 )
 ZH_HOLLOW_TAIL_RE = re.compile(
     r"(?:未来(?:仍|还)?(?:需|可)(?:结合|进一步)[^。]{1,35}(?:鲁棒性|泛化|预处理|优化|去噪|探索|研究|改善|参考)|"
@@ -683,25 +751,168 @@ ZH_HOLLOW_TAIL_RE = re.compile(
     r"(?:必须承认)?(?:本文|本研究)效果(?:较为)?有限|"
     r"仍需进一步(?:优化|探索|研究|验证)[^。]{0,20}(?:干扰|鲁棒性|泛化|性能|效果))"
 )
-# Parenthetical aside outside citations (e.g. '(Vaswani et al., 2017)'), math, or short abbreviations like (EEG) / (N=12)
+# Expanded author-year citation matcher supporting European diacritics & multi-word/particle surnames (Van De Ville, van Ackeren, Fröber)
+_SURNAME_PART = r"(?:(?:van|von|de|del|della|la|le|da|di|du|al-|el-)\s+)*[A-Z\u00C0-\u024F][A-Za-z\u00C0-\u024F'-]+"
 _AUTHOR_YEAR_CITE_RE = re.compile(
-    r"^\(\s*[A-Z][A-Za-z'-]+(?:\s+(?:et\s+al\.|(?:and|&)\s+[A-Z][A-Za-z'-]+))?,?\s*(?:19|20)\d{2}[a-z]?"
-    r"(?:\s*;\s*[A-Z][A-Za-z'-]+(?:\s+(?:et\s+al\.|(?:and|&)\s+[A-Z][A-Za-z'-]+))?,?\s*(?:19|20)\d{2}[a-z]?)*\s*\)$"
+    rf"^\(\s*(?:(?:see|cf\.?|e\.g\.,?)\s+)?{_SURNAME_PART}(?:\s+(?:et\s+al\.|(?:and|&)\s+{_SURNAME_PART}))?,?\s*(?:19|20)\d{{2}}[a-z]?"
+    rf"(?:\s*;\s*(?:(?:see|cf\.?|e\.g\.,?)\s+)?{_SURNAME_PART}(?:\s+(?:et\s+al\.|(?:and|&)\s+{_SURNAME_PART}))?,?\s*(?:19|20)\d{{2}}[a-z]?)*\s*\)$"
 )
-EN_PAREN_ASIDE_RE = re.compile(r"\((?![A-Z0-9-]{2,8}\)|[a-z]\)|e\.g\.|i\.e\.|n\s*=|N\s*=)[^()]{18,}\)")
-ZH_PAREN_ASIDE_RE = re.compile(r"（[^（）]{10,}）")
+_ACAD_SAFE_ABBR_CS_RE = re.compile(
+    r"\b(?:SD|IQR|SEM|CI|AUC|AUROC|AUPRC|F1|ECE|NLL|RMSE|MAE|MSE|VRAM|GB|FLOPs?)\b"
+    r"|\b(?:OR|HR|RR|SE)(?:[ \t]*[=:]|[ \t]+\d)"
+    r"|\d[ \t]+(?:SE|OR|HR|RR)\b"
+)
+_ACAD_SAFE_STAT_REF_RE = re.compile(
+    r"(?:95%[ \t]*C\.?I\.?|\bp[ \t]*[<>=≤≥][ \t]*(?:0?[.·]\d+(?:[eE][+-]?\d+)?|\d+(?:[.·]\d+)?[eE][+-]?\d+|10\^\{?-?\d+\}?)|\b(?:n|N)[ \t]*=[ \t]*\d+|\b(?:Hz|kHz|ms|mm|cm|kg|mg|mL|dB)\b|±|\brange[ \t]*:|\b(?:Wilcoxon|Mann-Whitney|Fisher|t-test|ANOVA|Kruskal|Friedman|Pearson|Spearman|Bonferroni|FDR|corrected|delta|theta|alpha|beta|gamma)\b|\bappendix[ \t]+pp?\.?[ \t]*\d|^(?:see[ \t]+|cf\.?[ \t]+)?(?:Fig(?:ure|\.)?|Tab(?:le|\.)?|Eq(?:uation|\.)?|Sec(?:tion|\.)?|Appendix|Supplementary|S\d+[ \t]+(?:Fig|Tab)|Materials[ \t]+and[ \t]+methods)\b|^[+-]?\d+(?:[.·]\d+)?%?(?:[ \t]*(?:--|–|-|to|vs\.?)[ \t]*[+-]?\d+(?:[.·]\d+)?%?)?$)",
+    re.I,
+)
+_ACAD_SAFE_LATIN_RE = re.compile(r"^(?:e\.g\.|i\.e\.|cf\.|viz\.)(?:[, \t]|$)|^[A-Za-z][A-Za-z0-9 -]{4,60},[ \t]*[A-Z0-9-]{2,12}$", re.I)
+_ACAD_SAFE_ZH_PAREN_RE = re.compile(r"(?:^(?:见|详见|参见|如图|如表|表[ \t]*\d|图[ \t]*\d|式[ \t]*\d)|[±%％]|[pP][ \t]*[<>=≤≥]|[nN][ \t]*=|\d+(?:\.\d+)?[ \t]*(?:Hz|ms|mm|cm|GB|MB))")
+_ACAD_EDITORIAL_LEAD_EN_RE = re.compile(
+    r"(?:^|[;:,][ \t]*)(?:meaning|restoring|teacher-forced|highlighting|underscoring|importantly|notably|crucially|in[ \t]+other[ \t]+words|that[ \t]+is[ \t]+to[ \t]+say|which[ \t]+(?:is[ \t]+crucial|effectively|ultimately|further|highlights|underscores))\b",
+    re.I,
+)
+_ACAD_EDITORIAL_LEAD_ZH_RE = re.compile(r"(?:^|[；：，,][ \t]*)(?:换言之|也就是说|值得注意的是|需要指出的是|从本质上讲)")
+_ACAD_EDITORIAL_PAREN_RE = re.compile(
+    r"\([ \t]*(?:[^();:,\n]{1,40}[;:,][ \t]*)?(?:meaning|restoring|teacher-forced|highlighting|underscoring|importantly|notably|crucially|in[ \t]+other[ \t]+words|that[ \t]+is[ \t]+to[ \t]+say|which[ \t]+(?:is[ \t]+crucial|effectively|ultimately|further|highlights|underscores))\b(?:\([^()\n]{0,80}\)|[^()\n]){3,500}\)"
+    r"|（[ \t]*(?:[^（）；：，,\n]{1,30}[；：，,][ \t]*)?(?:换言之|也就是说|值得注意的是|需要指出的是|从本质上讲)(?:（[^（）\n]{0,60}）|[^（）\n]){2,300}）",
+    re.I,
+)
+_ACAD_REVEAL_COLON_RE = re.compile(
+    r":[ \t]+(?:a|an)[ \t]+(?:crucial|pivotal|vital|transformative|game-changing|compelling|promising|encouraging|significant|major|key)[ \t]+(?:step|milestone|shift|breakthrough|advance|achievement|finding|insight)\b",
+    re.I,
+)
+_ACAD_COLON_RE = re.compile(r":(?=[ \t]+\S|[ \t]*\r?$)|：(?=\S|[ \t]*\r?$)", re.MULTILINE)
+_ACAD_ELIFE_DASH_RE = re.compile(
+    r"\b(?:Figure|Fig\.|Table|Appendix)[ \t]+[A-Za-z0-9]+—(?:figure[ \t]+supplement|source[ \t]+data|source[ \t]+code|video|rich[ \t]+media)\b",
+    re.I,
+)
+_ACAD_BARE_CITE_SEMI_RE = re.compile(r"(?<=\((?:19|20)\d{2}\))[ \t]*;|(?<=\((?:19|20)\d{2}[a-z]\))[ \t]*;")
+_ACAD_SAFE_YEAR_RE = re.compile(r"\b(?:19|20)\d{2}[a-z]?\b")
+_ACAD_PROSE_VERB_RE = re.compile(r"\b(?:is|are|was|were|has|have|had|can|could|should|would|will|proves?|shows?|demonstrates?|suggests?|indicates?)\b")
+EN_PAREN_ASIDE_RE = re.compile(r"\((?:\([^()\n]{0,60}\)|[^()\n]){24,500}\)")
+ZH_PAREN_ASIDE_RE = re.compile(r"（(?:（[^（）\n]{0,40}）|[^（）\n]){14,300}）")
 
 # Markdown outline collapse detector for chat turns (strict O(N): horizontal whitespace only)
 OUTLINE_COLLAPSE_RE = re.compile(r"(?m)^(?:#{1,4}[ \t]+|[ \t]*\d+\.[ \t]+\*\*|[ \t]*[-*][ \t]+\*\*[^*\n]{2,30}\*\*[ \t]*[:：])")
 
 
+def _mask_academic_safe_spans_ast(masked: str) -> str:
+    """Linear O(N) equal-length masker for safe scholarly spans in metrics_and_ast (parity with unarmored_hook)."""
+    if not masked:
+        return ""
+    s = re.sub(
+        r"(?:[:：][ \t]*)?https?://\S+"
+        r"|(?:(?:^|[.!?。！？\n][ \t]*)\*{0,2}(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.|Section|Sec\.|Appendix|Remark|Note|Theorem|Lemma|Proof|Definition|Proposition|Corollary|Reviewer|Response|Answer|Question|Reply|Comment|Step|Case|"
+        r"Background|Objectives?|Purpose|Aims?|Approach|Materials?[ \t]+and[ \t]+Methods?|Methods?|Methodology|Findings|Main[ \t]+Results?|Results?|Discussion|Interpretation|Conclusions?|Significance|Funding|Limitations?|Implications|Summary|Context|Design|Setting|Participants|Interventions|Main[ \t]+Outcomes(?:[ \t]+and[ \t]+Measures)?|Trial[ \t]+Registration|"
+        r"Q\d+|A\d+|R\d+(?:[-.]Q\d+)?|审稿人[ \t]*\d*|问题[ \t]*\d*|回复|答复|注|定理|引理|证明|定义|表[ \t]*\d+|图[ \t]*\d+|目的|方法|结果|结论|背景|意义)(?:[ \t]+\d+[A-Za-z]?|[~\s]*\\ref\{[^}\n]{1,60}\})?"
+        r"|\*{0,2}\b(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.|Section|Sec\.|Appendix|Theorem|Lemma|Definition|Proposition|Corollary|Reviewer)(?:[ \t]+\d+[A-Za-z]?|[~\s]*\\ref\{[^}\n]{1,60}\})"
+        r"|\*{0,2}\b(?:Q\d+|A\d+|R\d+(?:[-.]Q\d+)?)"
+        r"|\*{0,2}(?:表|图|审稿人|问题)[ \t]*\d+)\*{0,2}[ \t]*[:：]\*{0,2}"
+        r"|\\[A-Za-z]+\*?(?:\[[^\]\n]{0,80}\]){0,2}\{(?:[^{}\n]|\{[^{}\n]{0,80}\}){0,160}\}"
+        r"|\b[A-Za-z0-9._-]{1,32}:\d[A-Za-z0-9._-]{0,16}\b",
+        lambda m: "".join("\n" if c == "\n" else " " for c in m.group(0)),
+        masked,
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
+    s = _ACAD_ELIFE_DASH_RE.sub(lambda m: " " * len(m.group(0)), s)
+    s = _ACAD_BARE_CITE_SEMI_RE.sub(lambda m: " " * len(m.group(0)), s)
+    if "(" not in s and "（" not in s:
+        return s
+    stack_en: list[int] = []
+    stack_zh: list[int] = []
+    spans_en: list[tuple[int, int]] = []
+    spans_zh: list[tuple[int, int]] = []
+    for i, ch in enumerate(s):
+        if ch == "\n":
+            stack_en.clear()
+            stack_zh.clear()
+        elif ch == "(":
+            stack_en.append(i)
+        elif ch == ")" and stack_en:
+            open_i = stack_en.pop()
+            end_i = i + 1
+            if end_i - open_i <= 320:
+                while spans_en and spans_en[-1][0] >= open_i:
+                    spans_en.pop()
+                spans_en.append((open_i, end_i))
+        elif ch == "（":
+            stack_zh.append(i)
+        elif ch == "）" and stack_zh:
+            open_i = stack_zh.pop()
+            end_i = i + 1
+            if end_i - open_i <= 180:
+                while spans_zh and spans_zh[-1][0] >= open_i:
+                    spans_zh.pop()
+                spans_zh.append((open_i, end_i))
+    if not spans_en and not spans_zh:
+        return s
+    out = list(s)
+    for open_i, end_i in spans_en:
+        raw_p = s[open_i:end_i]
+        inner = s[open_i + 1 : end_i - 1].strip()
+        is_safe = False
+        if not inner:
+            is_safe = True
+        elif not (
+            "---" in inner
+            or "—" in inner
+            or "——" in inner
+            or _ACAD_REVEAL_COLON_RE.search(inner)
+            or _ACAD_EDITORIAL_LEAD_EN_RE.search(inner)
+            or _ACAD_EDITORIAL_PAREN_RE.search(raw_p)
+            or len(_ACAD_COLON_RE.findall(inner)) >= 2
+        ):
+            if len(inner) <= 18 or _AUTHOR_YEAR_CITE_RE.match(raw_p) or _ACAD_SAFE_ABBR_CS_RE.search(inner) or _ACAD_SAFE_STAT_REF_RE.search(inner):
+                is_safe = True
+            elif _ACAD_SAFE_LATIN_RE.match(inner) and len(inner) <= 140:
+                is_safe = True
+            elif _ACAD_SAFE_YEAR_RE.search(inner) and (";" in inner or "et al." in inner.lower() or len(inner) <= 120) and not _ACAD_PROSE_VERB_RE.search(inner):
+                is_safe = True
+        if is_safe:
+            for k in range(open_i, end_i):
+                out[k] = " "
+    for open_i, end_i in spans_zh:
+        raw_p = s[open_i:end_i]
+        inner = s[open_i + 1 : end_i - 1].strip()
+        is_safe = False
+        if not inner:
+            is_safe = True
+        elif not (
+            "---" in inner
+            or "—" in inner
+            or "——" in inner
+            or _ACAD_REVEAL_COLON_RE.search(inner)
+            or _ACAD_EDITORIAL_LEAD_ZH_RE.search(inner)
+            or _ACAD_EDITORIAL_PAREN_RE.search(raw_p)
+            or len(_ACAD_COLON_RE.findall(inner)) >= 2
+            or (inner.count("；") + inner.count(";")) >= 4
+        ):
+            ascii_n = sum(1 for c in inner if ("A" <= c <= "Z") or ("a" <= c <= "z"))
+            if len(inner) <= 10 or _ACAD_SAFE_ZH_PAREN_RE.search(inner) or (ascii_n >= 3 and ascii_n / max(len(inner), 1) >= 0.35):
+                is_safe = True
+        if is_safe:
+            for k in range(open_i, end_i):
+                out[k] = " "
+    return "".join(out)
+
+
 def _split_sentences_masked(masked: str, lang: str) -> list[str]:
     if lang == "zh":
-        parts = [s.strip() for s in re.split(r"[。！？!?]+", masked) if len(s.strip()) >= 4]
+        protected = re.sub(r"(\d)[.·](\d)", r"\1<DOT>\2", masked)
+        protected = re.sub(r"\b(Fig|Tab|Eq|Sec|Ref|Dr|Mr|Ms|Prof|vs|al|cf|e\.g|i\.e)\.", r"\1<DOT>", protected)
+        parts = [
+            s.replace("<DOT>", ".").strip()
+            for s in re.split(
+                r"[。！？!?．]+|(?<=[\u4e00-\u9fff）\)%])\.(?=\s|$|[\u4e00-\u9fff])|(?<=[A-Za-z0-9])\.(?=\s+[\u4e00-\u9fff]|[\u4e00-\u9fff])",
+                protected,
+            )
+            if len(s.strip()) >= 4
+        ]
     else:
-        # Avoid splitting on e.g., i.e., Fig., Tab., Eq., et al., decimals
+        # Avoid splitting on e.g., i.e., Fig., Tab., Eq., et al., decimals (incl. Lancet middle-dot)
         protected = re.sub(r"\b(Fig|Tab|Eq|Sec|Ref|Dr|Mr|Ms|Prof|vs|al|cf|e\.g|i\.e)\.", r"\1<DOT>", masked)
-        protected = re.sub(r"(\d)\.(\d)", r"\1<DOT>\2", protected)
+        protected = re.sub(r"(\d)[.·](\d)", r"\1<DOT>\2", protected)
         parts = [s.replace("<DOT>", ".").strip() for s in re.split(r"[.!?]+(?:\s+|$)", protected) if len(s.strip()) >= 8]
     return parts
 
@@ -711,47 +922,85 @@ def split_sentences(text: str, lang: str) -> list[str]:
 
 
 def analyze_structural_fingerprints(text: str, lang: str = "en", is_academic: bool = True) -> dict[str, Any]:
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     masked = mask_latex_math(text)
     sents = _split_sentences_masked(masked, lang)
     n_sents = max(1, len(sents))
+    safe_acad = _mask_academic_safe_spans_ast(masked) if is_academic else masked
 
     if lang == "zh":
         sent_lens = [len(s) for s in sents] or [len(masked)]
         part_hits = len(ZH_PARTICIPIAL_TRAIL_RE.findall(masked))
+        plain_part_hits = part_hits
         nom_hits = len(re.findall(r"(?:鲁棒性|泛化能力|表征能力|可扩展性|有效性|优越性|可行性)", masked))
         cliche_hits = ZH_CLICHE_RE.findall(masked)
         sabotage_hits = ZH_HOLLOW_TAIL_RE.findall(masked)
-        paren_hits = ZH_PAREN_ASIDE_RE.findall(masked) if is_academic else []
     else:
         sent_lens = [len(s.split()) for s in sents] or [max(1, len(masked.split()))]
         part_hits = len(EN_PARTICIPIAL_TRAIL_RE.findall(masked))
+        plain_part_hits = len(EN_PLAIN_PARTICIPIAL_RE.findall(masked))
         nom_hits = len(EN_NOMINALIZATION_RE.findall(masked))
         cliche_hits = EN_CLICHE_RE.findall(masked) + EN_WEAK_VERB_RE.findall(masked)
+        # Tier-2 moderate drift words only trigger when >=3 stack inside one paragraph
+        for raw_p in re.split(r"\r?\n[ \t]*\r?\n", masked):
+            t2 = EN_TIER2_DRIFT_RE.findall(raw_p)
+            if len(t2) >= 3:
+                cliche_hits.extend(t2)
         sabotage_hits = EN_SELF_SABOTAGE_RE.findall(masked)
-        paren_hits = (
-            [h for h in EN_PAREN_ASIDE_RE.findall(masked) if not _AUTHOR_YEAR_CITE_RE.match(h)]
-            if is_academic
-            else []
-        )
 
     mean_len = sum(sent_lens) / max(1, len(sent_lens))
     var_len = sum((x - mean_len) ** 2 for x in sent_lens) / max(1, len(sent_lens))
     sent_cv = math.sqrt(var_len) / max(1e-6, mean_len)
 
-    # Punctuation violations (academic mode)
-    em_dashes = len(re.findall(r"(?:---|—|——)", masked))
-    semicolons = len(re.findall(r"[;；]", masked)) if is_academic else 0
-    # Explanatory colons outside URLs, structural lead labels, LaTeX commands (incl. \citep/\cref), and ratios/tags
-    no_url = re.sub(
-        r"https?://\S+"
-        r"|(?:(?:^|[.!?。！？\n][ \t]*)\*{0,2}(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.|Section|Sec\.|Appendix|Remark|Note|Theorem|Lemma|Proof|Definition|Proposition|Corollary|Reviewer|Response|Answer|Question|Reply|Comment|Q\d+|A\d+|R\d+(?:[-.]Q\d+)?|审稿人[ \t]*\d*|问题[ \t]*\d*|回复|答复|表[ \t]*\d+|图[ \t]*\d+)(?:[ \t]+\d+[A-Za-z]?|[~\s]*\\ref\{[^}\n]{1,60}\})?|\*{0,2}\b(?:Table|Tab\.|Figure|Fig\.|Equation|Eq\.|Section|Sec\.|Appendix|Reviewer)(?:[ \t]+\d+[A-Za-z]?|[~\s]*\\ref\{[^}\n]{1,60}\}))\*{0,2}[ \t]*[:：]\*{0,2}"
-        r"|\\[A-Za-z]+\*?(?:\[[^\]\n]{0,80}\]){0,2}\{(?:[^{}\n]|\{[^{}\n]{0,80}\}){0,160}\}"
-        r"|\b[A-Za-z0-9._-]{1,32}:\d[A-Za-z0-9._-]{0,16}\b",
-        " ",
-        masked,
-        flags=re.IGNORECASE | re.MULTILINE,
-    )
-    colons = len(re.findall(r"(?<!\d)[:：](?!\d|//)", no_url)) if is_academic else 0
+    # Punctuation telemetry & density-calibrated clutter excess (aligned with pre-2023 human top-venue baselines)
+    triple_dashes = len(re.findall(r"---", safe_acad))
+    unicode_dashes = len(re.findall(r"(?:——|—)", safe_acad))
+    em_dashes = triple_dashes + unicode_dashes
+    semicolons = len(re.findall(r"[;；]", safe_acad)) if is_academic else 0
+    colons = len(re.findall(r":(?=[ \t]+\S|[ \t]*$)|：(?=\S|[ \t]*$)", safe_acad, flags=re.MULTILINE)) if is_academic else 0
+    editorial_parens = len(_ACAD_EDITORIAL_PAREN_RE.findall(safe_acad)) if is_academic else 0
+    no_ed_acad = _ACAD_EDITORIAL_PAREN_RE.sub(lambda m: " " * len(m.group(0)), safe_acad) if (is_academic and editorial_parens) else safe_acad
+    long_prose_parens = (
+        len(ZH_PAREN_ASIDE_RE.findall(no_ed_acad)) if lang == "zh" else len(EN_PAREN_ASIDE_RE.findall(no_ed_acad))
+    ) if is_academic else 0
+    paren_asides = editorial_parens + long_prose_parens
+
+    punct_excess = 0
+    if is_academic:
+        masked_paras = re.split(r"\r?\n[ \t]*\r?\n", safe_acad)
+        orig_paras = re.split(r"\r?\n[ \t]*\r?\n", text)
+        if len(orig_paras) != len(masked_paras):
+            orig_paras = masked_paras
+        for raw_p, orig_p in zip(masked_paras, orig_paras):
+            p = raw_p.strip()
+            if not p:
+                continue
+            p_triple = len(re.findall(r"---", p))
+            p_udash = len(re.findall(r"(?:——|—)", p))
+            p_semi = len(re.findall(r"[;；]", p))
+            p_colon = len(re.findall(r":(?=[ \t]+\S|[ \t]*$)|：(?=\S|[ \t]*$)", p, flags=re.MULTILINE))
+            if p_colon >= 3 and orig_p.strip().rstrip().endswith((":", "：")):
+                p_colon -= 1
+            p_reveal = len(_ACAD_REVEAL_COLON_RE.findall(p))
+            p_ed_paren = len(_ACAD_EDITORIAL_PAREN_RE.findall(p))
+            p_no_ed = _ACAD_EDITORIAL_PAREN_RE.sub(lambda m: " " * len(m.group(0)), p) if p_ed_paren else p
+            p_long_paren = len(ZH_PAREN_ASIDE_RE.findall(p_no_ed)) if lang == "zh" else len(EN_PAREN_ASIDE_RE.findall(p_no_ed))
+            cjk_p = sum(1 for ch in p if 0x4E00 <= ord(ch) <= 0x9FFF or 0x3400 <= ord(ch) <= 0x4DBF)
+            if cjk_p >= 15:
+                semi_cap = 4 if len(p) >= 260 else 3
+            else:
+                semi_cap = 3 if len(p) >= 900 else 2
+            punct_excess += (
+                p_triple
+                + max(0, p_udash - 1)
+                + max(0, p_semi - semi_cap)
+                + max(0, p_colon - 2)
+                + p_reveal
+                + p_ed_paren
+                + max(0, p_long_paren - 4)
+            )
+    else:
+        punct_excess = em_dashes
 
     raw_bytes = text.encode("utf-8")
     comp_ratio = len(raw_bytes) / max(1, len(zlib.compress(raw_bytes, level=6)))
@@ -763,7 +1012,7 @@ def analyze_structural_fingerprints(text: str, lang: str = "en", is_academic: bo
     outline_hits = len(OUTLINE_COLLAPSE_RE.findall(text))
 
     words = max(1, len(masked.split()) if lang == "en" else len(masked))
-    punct_total = em_dashes + semicolons + colons + len(paren_hits)
+    punct_total = punct_excess
     slop_total = len(cliche_hits) + len(sabotage_hits)
 
     return {
@@ -771,12 +1020,13 @@ def analyze_structural_fingerprints(text: str, lang: str = "en", is_academic: bo
         "mean_sent_len": round(mean_len, 2),
         "sent_len_cv": round(sent_cv, 3),
         "participial_per_sent": round(part_hits / n_sents, 3),
+        "plain_participial_per_sent": round(plain_part_hits / n_sents, 3),
         "nominalization_rate": round(nom_hits / words, 4),
         "compression_ratio": round(comp_ratio, 3),
         "em_dashes": em_dashes,
         "semicolons": semicolons,
         "colons": colons,
-        "paren_asides": len(paren_hits),
+        "paren_asides": paren_asides,
         "punct_total": punct_total,
         "cliche_hits": cliche_hits,
         "sabotage_hits": sabotage_hits,
