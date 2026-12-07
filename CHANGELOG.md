@@ -2,6 +2,23 @@
 
 All notable changes to **Unarmored** are documented in this file.
 
+## [0.9.4] - 2026-12-07
+
+### Changed — Strict Academic Parenthetical-Supplement Ban & Three-Engine Parity
+- **Zero-tolerance parenthetical-supplement ban in `ACADEMIC_PROSE`** (`scripts/unarmored_hook.py`, `tools/metrics_and_ast.py`, `rules/AGENTS.md`, `adapters/dsh/AGENTS.block.{en,zh}.md`):
+  - Explicitly instructs models to fold examples, caveats, comparisons, hyperparameters, sample counts, and figure/table pointers directly into prose while reserving parentheses strictly for math, citations, and first-use acronym definitions; removed prose parentheticals from all built-in prompt constants, rules, and dynamic `[Academic Register Fix]` remedies for 100% dual-mode zero pink-elephant hygiene.
+  - Replaced loose length/substring paren exemptions and `>=5` threshold with a strict `>=1` single-pass `O(N)` unmasked parenthetical detector (`_find_unmasked_paren_spans` / `_count_unmasked_parens`), dropping parenthetical supplements on the 24-item unseen full-paragraph academic benchmark from **`63 / 61` (`v0.9.3`) to `0 / 0` (`v0.9.4`, 100% eliminated)** with `0/24` hook triggers, `0/24` AST polish failures, `24/24` anti-fabrication pass, and best-of-all-arms EN pure-stylometry RF AUC (`0.911–0.913`).
+- **Eval harness**: froze `v093` alongside live `v094` in `eval/conditions.py` and updated `eval/report.py` default `--target v094`.
+
+### Fixed — Independent Red-Team Hardening Across Hook, AST, and Span Highlighting
+- **Blocked parenthetical clause smuggling, ReDoS, and masking bypasses (P0 / P1)**:
+  - Eliminated quadratic ReDoS in `acad_safe_paren_cite_residual` (linear `<3 ms` on 90 KB) while supporting `( see \cite{a})` and `(e.g., \cite{a}; cf. \cite{b})`.
+  - Hardened bilingual term+acronym validation (`_is_valid_term_abbr`) with zero-digit left-hand constraint, expanded participle/preposition/adverb ban list, strict first-letter anchor, and ordered word-initial subsequence verification (restricting intra-word subsequence to single-word `>=8`-char compounds) so clauses ending in `, EEG` / `, L2` / `, AUC` / `, BF16` cannot bypass.
+  - Upgraded paren stack scanning to reset only on true blank-line paragraph boundaries (catching single-newline `\n`/`\r\n` wrapped asides in 80-col `.tex` files) and unified halfwidth/fullwidth brackets in `_find_unmasked_paren_spans` to catch mixed halfwidth/fullwidth bracket asides.
+  - Scoped `acad_mask_latex_cmd` strictly to case-sensitive non-prose commands (excluding `\emph`/`\textbf`/`\footnote`/`\caption`/`\section`), aligned AST URL-before-colon pre-masking with Hook/JS, changed `acad_mask_lead_label`/`acad_mask_ratio_tag` to blank only colons (catching `(seed:42)` and `(Table 1:)`), preserved 1:1 UTF-16 length across surrogate-pair math in PI JS (`$😀$`), and unified `mask_latex_math` across all engines (all 20 math envs incl. `cases`/`split`/`matrix` + strict single-`$` space/blank-line/open-delimiter guards so `$50 (aside) versus $60` and `$50 (aside) with $N=9$` cannot swallow prose).
+- **Eliminated false positives on legitimate citations, CI tuples, and multi-math parens (P1 / P2)**: added support for `(\cite{a}; \cite{b})`, `(e.g., \cite{a})`, `($\alpha = 0.05$, $\beta = 0.1$)`, European/Arabic surname particles (`van der`, `van den`, `dos`, `ter`, `al-`), initials (`J. Smith, 2020`), Latin Extended-A uppercase surnames (`Šimůnek`, `Černý`), 3-author and multi-year citations, `see also`, Chinese fullwidth citations (Latin author-year, CJK author-year, and bare year forms), JAMA/APA/Chinese `90%/95%/99% CI` tuples, and paired sub-figure labels `(a, b)` / `(A, B)`, while validating every semicolon-separated citation item and rejecting non-surname fake citations like `(See Results, 2020)`, `(Table, 2020; Results, 2021)`, `(Spring and Summer, 2020)`, and CamelCase+digit tags like `(Table1)`/`(SeeFig1)`.
+- **Unified `extract_smell_spans` & dynamic remedies (P1-2 / P1-4)**: bound `extract_smell_spans` directly to `_find_unmasked_paren_spans` with `>24 KB` head+tail windowing (eliminating `0`-span truncation on `>1200`-char/nested/tail parens and false highlights on `>320`-char whitespace parens), and eliminated pink-elephant self-triggers and PY/JS separator drift in `format_smell_remedy`.
+
 ## [0.9.3] - 2026-12-07
 
 ### Changed — Pre-2023 Top-Venue Human Academic Calibration (33,818-Record Empirical Study)

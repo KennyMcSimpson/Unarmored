@@ -3,12 +3,12 @@ name: unarmored
 description: >-
   Manage, diagnose, or tune Unarmored's dual-register subtractive calibration (zero-IQ-loss calm colleague chat plus dedicated Academic Prose register) across Antigravity, Claude Code, Codex CLI, and DeepSeek Harness (DSH). Activate when the user wants to adjust tone stance (calm / peer / sharp), add a profile pack (model aliases, route-wrapper stripping, bypass markers, role policies, optional voice exemplars), diagnose AI-armor/academic-punctuation/overcorrection tells with inline highlights, or install/uninstall the plugin.
 metadata:
-  version: 0.9.3
+  version: 0.9.4
 ---
 
-# Unarmored Skill & Runtime Control (v0.9.3)
+# Unarmored Skill & Runtime Control (v0.9.4)
 
-Unarmored removes **RLHF assistant armor, outline collapse, consultant hedging, staged contrasts, and academic slop** without sacrificing reasoning depth or forcing theatrical personas. Empirically calibrated via multi-model benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`), cross-family blind evaluations, and 33,818 strictly pre-ChatGPT (2015–2022) top-venue human academic records, `v0.9.3` separates a **Universal Core** from strictly isolated **Chat** and **`ACADEMIC_PROSE`** registers while keeping prefix KV caches byte-stable:
+Unarmored removes **RLHF assistant armor, outline collapse, consultant hedging, staged contrasts, and academic slop** without sacrificing reasoning depth or forcing theatrical personas. Empirically calibrated via multi-model benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`), cross-family blind evaluations, and 33,818 strictly pre-ChatGPT (2015–2022) top-venue human academic records, `v0.9.4` separates a **Universal Core** from strictly isolated **Chat** and **`ACADEMIC_PROSE`** registers while keeping prefix KV caches byte-stable:
 
 ## Three-Layer Cache-Stable Dual-Register Architecture
 
@@ -21,7 +21,7 @@ Unarmored removes **RLHF assistant armor, outline collapse, consultant hedging, 
    - Targeted 6-family counter-armor + rotating DeepSeek user-turn wire anchors (`DS_WIRE_VARIANTS`), opt-in Profile Pack `voice_exemplars`, and clean `Academic -> Chat` exit when topics shift back to conversation.
 3. **Layer 1B — Strictly Isolated `ACADEMIC_PROSE` Register (7th Turn-Intent Mode)**:
    - Automatically detects LaTeX syntax (`\ref{}`, `\citep{}`, `\mathcal{}`), `.tex`/`.bib`/`.docx` targets, and paper/rebuttal drafting requests (while guarding non-academic docs, coding targets, compile errors, and conceptual queries).
-   - Suppresses chat wire anchors, chat challenge nudges, and chat tone overrides; emits explicit `ACADEMIC_REGISTER_RESET` on Chat -> Academic switches; enforces verbatim LaTeX/citation/number/range/sign/count preservation (including *Lancet* middle-dot decimals), live anti-fabrication (`academic_fabricated_stat`), plain scholarly verbs + section-natural active/passive voice choreography, non-apologetic mechanistic limitations, and density-calibrated punctuation checks (blocking em-dashes, stacked semicolons/colons, reveal colons, and chatty asides while preserving legitimate citations, stats, cross-refs, and concise parentheticals).
+   - Suppresses chat wire anchors, chat challenge nudges, and chat tone overrides; emits explicit `ACADEMIC_REGISTER_RESET` on Chat -> Academic switches; enforces verbatim LaTeX/citation/number/range/sign/count preservation (including *Lancet* middle-dot decimals), live anti-fabrication (`academic_fabricated_stat`), plain scholarly verbs + section-natural active/passive voice choreography, non-apologetic mechanistic limitations, and strict parenthetical-supplement hygiene (blocking em-dashes, stacked semicolons/colons, reveal colons, and ANY `>=1` parenthetical supplements/asides while preserving strictly math, author-year citations, first-use acronyms, sub-labels, and strict `95% CI` / `p`-value tuples).
 4. **36-Signal Two-Stream Detector + Linear Math/Colon Masking + Zero-Daemon Polish CLI + Safe `Stop` Gates**:
    - Linear O(N) LaTeX math (`$$`, `$`, `\[...\]`, `\(...\)`, math envs) and safe-colon masking (URLs, LaTeX cmds, ratios/tags, line-start labels) power PY<->JS parity across all 36 signals, with targeted remedies for both registers and accurate span highlighting.
    - Bidirectional brake (`overcorrection_drift`) catches archaic drift or ungrounded snark and steps chat tone down 1 tier for 2 turns without touching system-prompt prefix caches (frozen and isolated from `ACADEMIC_PROSE`).

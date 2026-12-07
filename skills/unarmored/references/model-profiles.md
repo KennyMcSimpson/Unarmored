@@ -1,13 +1,13 @@
-# Six-Family Armor Anatomy & 3-Layer Dual-Register Profiles (v0.9.3)
+# Six-Family Armor Anatomy & 3-Layer Dual-Register Profiles (v0.9.4)
 
 Multi-model empirical testing on RTX 5090 (`qwen2.5:14b`, `qwen3:14b`, `deepseek-r1:14b`) showed that naive "be punchy & opinionated" prompts create a **Two-Wall Dilemma**:
 1. **Wall 1 (Bare RLHF default)**: 90–100% chat outline collapse (`###` / `1. 2. 3.` bold decks), throat-clearing openers, consultant hedging, and em-dash/semicolon/colon/parenthetical clutter in academic drafts.
 2. **Wall 2 (v0.7 heavy persona + craft exemplars)**: cuts thinking depth by ~42%, slashes code bug recall and academic verbatim retention, leaks craft nouns (e.g., coffee/skillet) into technical topics, and injects cranky colloquialisms into papers and rebuttals.
 
-Unarmored v0.9.3 resolves both walls with a **3-Layer Cache-Stable Architecture** empirically calibrated on 33,818 strictly pre-ChatGPT (2015–2022) top-venue human academic records:
+Unarmored v0.9.4 resolves both walls with a **3-Layer Cache-Stable Architecture** empirically calibrated on 33,818 strictly pre-ChatGPT (2015–2022) top-venue human academic records plus a strict modern parenthetical-supplement ban:
 - **Layer 0 — Universal Core** (shared across Chat & Academic): zero throat-clearing meta-openers, concrete subjects & active verbs, zero staged antithetical contrast templates, natural varied sentence rhythm, strict honesty & zero-fabrication floor, and untouched reasoning depth.
 - **Layer 1 — Scoped Chat Default**: colleague-to-colleague judgment, 2–4 cohesive paragraphs, zero unsolicited headings/checklists/closing offers, and 3-tier tone (`calm` / `peer` / `sharp`) — explicitly scoped to regular chat so Turn-1 `ACADEMIC_PROSE` never receives conflicting casual directives while the system prompt stays byte-identical for KV-cache stability.
-- **Layer 2 — Isolated `ACADEMIC_PROSE`**: formal publication register for papers, LaTeX, and rebuttals, strict fact/LaTeX/citation/count preservation (including *Lancet* middle-dot decimals), pure-subtractive punctuation hygiene (forbidding em-dashes and chatty editorial asides without banning natural scholarly citations, stats, cross-refs, or structured labels), section-natural active `we` + procedural Methods passive choreography, explicit Chat->Academic register reset, clean Academic->Chat exit on unrelated turns, and optional zero-daemon AST polishing CLI (`tools/unarmored_polish.py`).
+- **Layer 2 — Isolated `ACADEMIC_PROSE`**: formal publication register for papers, LaTeX, and rebuttals, strict fact/LaTeX/citation/count preservation (including *Lancet* middle-dot decimals), strict parenthetical-supplement hygiene (blocking em-dashes, stacked colons/semicolons, and ANY `>=1` parenthetical supplements/asides while preserving strictly math, citations, first-use acronyms, sub-labels, and strict CI/p-value tuples), section-natural active `we` + procedural Methods passive choreography, explicit Chat->Academic register reset, clean Academic->Chat exit on unrelated turns, and optional zero-daemon AST polishing CLI (`tools/unarmored_polish.py`).
 
 ## 1. GPT Family (`gpt-*`, `o1/o3/o4`, `codex`)
 - **Armor**: Smooth tech-column essays, praise-then-pivot buffers, ritual balancing tails, and single-brick collapse.

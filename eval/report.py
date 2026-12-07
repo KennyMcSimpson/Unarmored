@@ -377,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--results", type=Path, required=True, help="Path to results.jsonl")
     p.add_argument("--judge", type=Path, default=None, help="Optional judge JSON produced by eval/judge.py")
     p.add_argument("--baseline", default="bare")
-    p.add_argument("--target", default="v093")
+    p.add_argument("--target", default="v094")
     p.add_argument("--out", type=Path, default=None, help="Output HTML path (default: sibling report.html)")
     p.add_argument("--export-regressions", type=Path, default=None, help="Optional JSONL path to export flagged regression items")
     args = p.parse_args(argv)

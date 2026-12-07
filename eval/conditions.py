@@ -9,7 +9,8 @@
 - v08       : frozen v0.8 baseline (dual-register subtractive calibration: calm zero-IQ-loss chat + initial ACADEMIC_PROSE)
 - v091      : frozen v0.9.1 directives (structural academic prose + human chat-register naturalness calibration)
 - v092      : frozen v0.9.2 directives (3-layer Universal Core + strict zero-punctuation ACADEMIC_PROSE baseline)
-- v093      : current live engine output (pre-2023 top-venue empirically calibrated ACADEMIC_PROSE + Universal Core + isolated Chat)
+- v093      : frozen v0.9.3 directives (pre-2023 top-venue empirically calibrated ACADEMIC_PROSE baseline)
+- v094      : current live engine output (pre-2023 top-venue calibrated ACADEMIC_PROSE + strict parenthetical-supplement ban + Universal Core + isolated Chat)
 - v04_en    : current English directives even for Chinese prompts + a reply-language line (cross-lingual trick)
 - slots_raw : the raw slot specification itself, to test whether a code-like spec leaks into output format
 """
@@ -521,6 +522,25 @@ V092_ACADEMIC_MODE = {
 }
 
 
+V093_ACADEMIC_MODE = {
+    "zh": (
+        "[当前意图：学术写作] 直接输出克制、自然、符合中文顶刊习惯的论文或审稿回复正文，零开场播报、零口语衔接、零客套寒暄。"
+        "原样保留输入中全部 LaTeX 命令、公式、引用、数值、百分比、范围（含 --）、符号、实验计数与一一对应关系，"
+        "绝不编造输入里没有的 p 值、统计检验、误差棒、文献引用或图表编号。\n\n"
+        "优先使用「本文」、无主动作句或紧凑指代（该模型、所提方法）与朴实动词（提出、采用、表明、优于），少用翻译腔「我们」与虚浮拔高词。"
+        "去掉空洞营销拖尾、刻意拔高对仗、抽象名词堆叠、长破折号、闲聊插入语以及自残防御或泛泛展望尾句；"
+        "保留输入中已有的规范缩写、数值或图表引用括号，按自然语流流畅衔接长短句与分句，如实交代负结果、适用边界或具体失效机制，说完即停。"
+    ),
+    "en": (
+        "[Turn Intent: Academic Prose] Output clear, natural, publication-grade prose straight away with zero lead-in narration or pleasantry openers, grounded strictly in the provided evidence. "
+        "Preserve every LaTeX command, citation, label, equation, number, range (including --), ratio, sign, experimental count, and 1-to-1 mapping (such as 'respectively') verbatim, and never invent statistics, p-values, tests, error bars, Table/Fig/Section refs, or citations absent from the input.\n\n"
+        "Prefer plain scholarly verbs (use, show, find, obtain, allow, compare) and ordinary logical connectors (because, since, therefore, in addition, may) over inflated buzzwords, stacked nominalizations, staged contrasts, or promotional participial tails. "
+        "Write in active 'we' voice across abstracts, introductions, results, and limitations, shifting naturally to passive voice in procedural methods where the protocol, signal, or sample is the subject. "
+        "Skip em-dashes and chatty editorial asides while keeping existing citations, stats, and cross-references intact; vary sentence openings and natural clause lengths without compressing prose into telegraphic fragments, report drops and limitations as concrete mechanisms or scope bounds rather than apologetic hedges, and stop once the evidence ends."
+    ),
+}
+
+
 def build_system(condition: str, family: str, lang: str, agent_scaffold: bool = False, wire_anchor: bool = False) -> str:
     fam = family if family in H.MODEL_DIRECTIVES else "generic"
     if condition == "bare":
@@ -565,7 +585,7 @@ def build_system(condition: str, family: str, lang: str, agent_scaffold: bool = 
     elif condition == "v091":
         parts = [V091_BASELINE[lang], V091_DIRECTIVES[fam][lang], V091_TONE_PEER[lang]]
         core = "\n".join(parts)
-    elif condition in ("v092", "v093"):
+    elif condition in ("v092", "v093", "v094"):
         parts = [H.STANDALONE_BASELINE[lang], H.MODEL_DIRECTIVES[fam][lang], H.TONE_ADDENDA["peer"][lang]]
         core = "\n".join(parts)
     elif condition == "v04_en":
@@ -630,7 +650,17 @@ def build_user_wire(condition: str, family: str, lang: str, prompt: str) -> str:
         if mode != "ACADEMIC_PROSE" and H.is_epistemic_challenge(prompt):
             parts.append(H.CHALLENGE_DIRECTIVES[lang])
         return "\n".join(parts)
-    if condition != "v093":
+    if condition == "v093":
+        fam = family if family in H.WIRE_ANCHORS else "generic"
+        mode = H.classify_intent(prompt)
+        m_dir = V093_ACADEMIC_MODE[lang] if mode == "ACADEMIC_PROSE" else H.MODE_DIRECTIVES[mode][lang]
+        parts = [m_dir]
+        if mode in H.CHAT_INTENT_MODES:
+            parts.append(H.WIRE_ANCHORS[fam][lang])
+        if mode != "ACADEMIC_PROSE" and H.is_epistemic_challenge(prompt):
+            parts.append(H.CHALLENGE_DIRECTIVES[lang])
+        return "\n".join(parts)
+    if condition != "v094":
         return ""
     fam = family if family in H.WIRE_ANCHORS else "generic"
     mode = H.classify_intent(prompt)
@@ -642,4 +672,4 @@ def build_user_wire(condition: str, family: str, lang: str, prompt: str) -> str:
     return "\n".join(parts)
 
 
-CONDITIONS = ("bare", "v03", "v04", "v05", "v06", "v07", "v08", "v091", "v092", "v093", "v04_en", "slots_raw")
+CONDITIONS = ("bare", "v03", "v04", "v05", "v06", "v07", "v08", "v091", "v092", "v093", "v094", "v04_en", "slots_raw")

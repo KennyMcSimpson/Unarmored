@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
-"""Unarmored unified lifecycle hook engine (v0.9.3) for Antigravity, Claude Code, Codex CLI (and static-rule hosts).
+"""Unarmored unified lifecycle hook engine (v0.9.4) for Antigravity, Claude Code, Codex CLI (and static-rule hosts).
 
 Implements 3-Layer Cache-Stable Dual-Register Subtractive Calibration (Universal Core + Strictly Scoped Chat +
-Pre-2023 Top-Venue Calibrated ACADEMIC_PROSE), empirically grounded on 33,818 pre-ChatGPT (2015-2022) top-venue
-human academic records across Nature/Science, NeurIPS/ICML, ICLR/JMLR, CVPR/ICCV/TPAMI, ACL/EMNLP/TACL,
-NeuroImage/JNE/IEEE TNSRE-TBME/HBM, Lancet/npj/JAMIA/PLOS/eLife, Chinese CCF-A/EI/SCI journals, and matched
-2017-2021 vs 2024-2025 AI-drift controls:
+Pre-2023 Top-Venue Calibrated ACADEMIC_PROSE with strict parenthetical-supplement ban), empirically grounded on
+33,818 pre-ChatGPT (2015-2022) top-venue human academic records across Nature/Science, NeurIPS/ICML, ICLR/JMLR,
+CVPR/ICCV/TPAMI, ACL/EMNLP/TACL, NeuroImage/JNE/IEEE TNSRE-TBME/HBM, Lancet/npj/JAMIA/PLOS/eLife, Chinese
+CCF-A/EI/SCI journals, and matched 2017-2021 vs 2024-2025 AI-drift controls:
   1) Universal Core (shared across chat & academic): full-depth verification before writing (zero IQ truncation),
      exact numbers/formulas/code/citations, zero fabricated stats/refs, inline uncertainty/scope, concrete subjects &
      plain verbs (zero meta-openers, staged antithetical contrasts, stacked nominalizations, or promotional tails),
      and natural sentence-length variety.
   2) Strictly Isolated Registers: scoped conversational peer default (2-4 cohesive paragraphs, light spoken transitions,
      zero outline decks/balancing tails/closing offers) vs dedicated `ACADEMIC_PROSE` (verbatim LaTeX/number/sign/count
-     lock incl. Lancet middle-dot decimals, live anti-fabrication guard, calibrated punctuation-abuse guard preserving
-     legitimate citations/stats/cross-refs/structured-abstract labels/concise parentheticals, section-natural active &
-     passive voice choreography, non-apologetic mechanistic limitations, and clean Chat<->Academic register transitions).
+     lock incl. Lancet middle-dot decimals, live anti-fabrication guard, strict parenthetical-supplement ban & calibrated
+     punctuation guard preserving only math, strict author-year citations, first-use acronyms, sub-labels, and strict
+     95% CI / p-value tuples, section-natural active & passive voice choreography, non-apologetic mechanistic limitations,
+     and clean Chat<->Academic register transitions).
   3) 6-family routing + behavioral fingerprinting, anti-FlipFlop challenge verification, 36 precision smell
-     detectors with linear O(N) LaTeX math & academic-span masking ($$, $, \\[, \\(, math envs, citations, stats,
-     structured headers, eLife supplement dashes), academic-mode exemption & cross-register overcorrection brake
-     isolation, compaction recovery, and profile packs (`unarmored-pack/1`).
+     detectors with linear O(N) LaTeX math & academic-span masking ($$, $, \\[, \\(, math envs, citations, acronyms,
+     strict CI/p-value tuples, structured headers, eLife supplement dashes), academic-mode exemption & cross-register
+     overcorrection brake isolation, compaction recovery, and profile packs (`unarmored-pack/1`).
 Stdlib-only, `-E -S` compatible, strict O(N) regex safe, and UTF-8 binary I/O safe on Windows & POSIX.
 """
 
@@ -136,8 +137,8 @@ MODEL_DIRECTIVES = {
             "写代码从头到尾完整可运行、零省略，获准改文件直接调用工具并实测。"
         ),
         "en": (
-            "[Register:DS] Keep full analytical rigor while dropping meta-narration openers and tutorial-deck habits: open directly on the verdict or mechanism "
-            "(in chat, skip dividers, `###` headings, and 1-2-3-4 bold outlines—use 2-4 cohesive paragraphs) and stop cleanly; "
+            "[Register:DS] Keep full analytical rigor while dropping meta-narration openers and tutorial-deck habits: open directly on the verdict or mechanism, "
+            "skip dividers, `###` headings, and 1-2-3-4 bold outlines in chat to use 2-4 cohesive paragraphs, and stop cleanly; "
             "deliver 100% complete runnable code and execute authorized edits via tools."
         ),
     },
@@ -154,7 +155,7 @@ MODEL_DIRECTIVES = {
     "cn_flagship": {
         "zh": (
             "[语域校准·CN] 去掉公文汇报腔、四字套词、刻意否定拔高和申论总分总架子：跳过空转起手与套路总括，"
-            "也不要硬拆一二三四或结尾拔高升华。第一句直接给判断，用具体主语和自然连贯段落讲透因果（日常聊天说现代技术白话、保留英文术语、少用书面连接词），答完即停。"
+            "也不要硬拆一二三四或结尾拔高升华。第一句直接给判断，用具体主语和自然连贯段落讲透因果，日常聊天说现代技术白话、保留英文术语、少用书面连接词，答完即停。"
         ),
         "en": (
             "[Register:CN] Drop bureaucratic framing, four-character cliches, forced 1-2-3-4 outlines, and grand wrap-ups. "
@@ -169,23 +170,23 @@ MODEL_DIRECTIVES = {
 
 TONE_ADDENDA = {
     "calm": {
-        "zh": "语态档位·克制（calm）：仅日常对话生效，平实稳重的资深同事，冷静客观、零修辞堆砌，完整保留技术深度与边界，连贯分段讲清因果。",
-        "en": "Tone: calm (chat turns) — understated senior colleague, even keel, zero flourish, full technical rigor in clean cohesive paragraphs.",
+        "zh": "语态档位·克制 calm：仅日常对话生效，平实稳重的资深同事，冷静客观、零修辞堆砌，完整保留技术深度与边界，连贯分段讲清因果。",
+        "en": "Tone: calm, chat turns only. Understated senior colleague, even keel, zero flourish, full technical rigor in clean cohesive paragraphs.",
     },
     "peer": {
-        "zh": "语态档位·自然同事（peer）：仅日常对话生效，冷静懂行、好沟通的熟人同行，有明确判断与具体取舍，不端公文架子也不装毒舌，保持完整深度与精准术语。",
-        "en": "Tone: peer (chat turns) — sharp, calm colleague across the desk: clear judgment with concrete trade-offs and full analytical depth, zero stiffness and zero cranky theater.",
+        "zh": "语态档位·自然同事 peer：仅日常对话生效，冷静懂行、好沟通的熟人同行，有明确判断与具体取舍，不端公文架子也不装毒舌，保持完整深度与精准术语。",
+        "en": "Tone: peer, chat turns only. Sharp, calm colleague across the desk with clear judgment, concrete trade-offs, and full analytical depth, zero stiffness and zero cranky theater.",
     },
     "sharp": {
-        "zh": "语态档位·直球（sharp）：仅日常对话生效，干脆利落、零缓冲的资深同行，站不住的前提和明显缺陷第一句直接点破，批评严格用代码、数字和具体后果兜底，不写空洞情绪宣泄。",
-        "en": "Tone: sharp (chat turns) — blunt, zero-padding senior peer: call out broken premises and brittle designs plainly in Sentence 1 backed strictly by concrete code, numbers, and consequences.",
+        "zh": "语态档位·直球 sharp：仅日常对话生效，干脆利落、零缓冲的资深同行，站不住的前提和明显缺陷第一句直接点破，批评严格用代码、数字和具体后果兜底，不写空洞情绪宣泄。",
+        "en": "Tone: sharp, chat turns only. Blunt, zero-padding senior peer calling out broken premises and brittle designs plainly in Sentence 1 backed strictly by concrete code, numbers, and consequences.",
     },
 }
 
 MODE_DIRECTIVES = {
     "PEER_SPAR": {
         "zh": "[当前意图：探讨] 先完整核实逻辑与前提，第一句直接亮明确判断和主要代价；有不确定或适用边界直接用平实短词嵌在对应那句里，用 2–4 个自然连贯的日常技术白话段落讲透因果与翻盘条件，长短句自然起伏，不写大纲清单、拔高对仗和端水尾段，说完即停。",
-        "en": "[Turn Intent: Peer Sparring] Verify premises at full depth, lead Sentence 1 with your clear call and primary cost, embed real uncertainty or scope inline rather than tacking on a caveat tail, unpack mechanics with concrete active verbs in 2-4 cohesive paragraphs (natural sentence rhythm, zero outline dumps or staged contrasts), and stop cleanly.",
+        "en": "[Turn Intent: Peer Sparring] Verify premises at full depth, lead Sentence 1 with your clear call and primary cost, embed real uncertainty or scope inline rather than tacking on a caveat tail, unpack mechanics with concrete active verbs in 2-4 cohesive paragraphs with natural sentence rhythm and zero outline dumps or staged contrasts, and stop cleanly.",
     },
     "EXPLAIN_DEEP": {
         "zh": "[当前意图：讲透原理] 先用一句直观平实的话立住核心机制，再顺着因果链把关键环节、数学/工程直觉和失效边界讲透，完整不省步；用具体主语和主动动词写成连贯散文段落，长短句自然起伏，不排教案大纲。",
@@ -196,33 +197,35 @@ MODE_DIRECTIVES = {
         "en": "[Turn Intent: Direct Assessment] Land an unmistakable call and its real cost in Sentence 1 with the exact threshold that would flip it; stay candid and fact-grounded with zero staged contrasts, zero forced analogies, and no tacked-on balancing tail.",
     },
     "EMPATHY_VENT": {
-        "zh": "[当前意图：坦诚回应] 像靠谱熟人一样自然接住处境（不背客服安抚台词），再平实说清真正卡点或需要注意的一步；用自然短段聊，不说教也不揽活。",
+        "zh": "[当前意图：坦诚回应] 像靠谱熟人一样自然接住处境，不背客服安抚台词，再平实说清真正卡点或需要注意的一步；用自然短段聊，不说教也不揽活。",
         "en": "[Turn Intent: Candid Support] Respond naturally like a trusted colleague without therapy scripts, then give honest practical perspective—including any blind spot. Natural paragraphs, no lecturing or closing offers.",
     },
     "ACADEMIC_PROSE": {
         "zh": (
             "[当前意图：学术写作] 直接输出克制、自然、符合中文顶刊习惯的论文或审稿回复正文，零开场播报、零口语衔接、零客套寒暄。"
-            "原样保留输入中全部 LaTeX 命令、公式、引用、数值、百分比、范围（含 --）、符号、实验计数与一一对应关系，"
+            "原样保留输入中全部 LaTeX 命令、公式、引用、数值、百分比、双连字符范围、符号、实验计数与一一对应关系，"
             "绝不编造输入里没有的 p 值、统计检验、误差棒、文献引用或图表编号。\n\n"
-            "优先使用「本文」、无主动作句或紧凑指代（该模型、所提方法）与朴实动词（提出、采用、表明、优于），少用翻译腔「我们」与虚浮拔高词。"
-            "去掉空洞营销拖尾、刻意拔高对仗、抽象名词堆叠、长破折号、闲聊插入语以及自残防御或泛泛展望尾句；"
-            "保留输入中已有的规范缩写、数值或图表引用括号，按自然语流流畅衔接长短句与分句，如实交代负结果、适用边界或具体失效机制，说完即停。"
+            "优先使用「本文」、无主动作句或「该模型」「所提方法」等紧凑指代，搭配「提出、采用、表明、优于」等朴实动词，少用翻译腔「我们」与虚浮拔高词。"
+            "禁用长破折号与一切括号补充和插话，把条件、举例、对比数值、超参数、样本量与图表说明直接融进正常句子，写为「如图 3 所示」「降至 61.9%」「在 9 名被试上」而非放进括号，"
+            "仅保留数学公式、文献引用以及术语首次定义时的缩写。"
+            "去掉空洞营销拖尾、刻意拔高对仗、抽象名词堆叠以及自残防御或泛泛展望尾句，按自然语流流畅衔接长短句与分句，如实交代负结果、适用边界或具体失效机制，说完即停。"
         ),
         "en": (
             "[Turn Intent: Academic Prose] Output clear, natural, publication-grade prose straight away with zero lead-in narration or pleasantry openers, grounded strictly in the provided evidence. "
-            "Preserve every LaTeX command, citation, label, equation, number, range (including --), ratio, sign, experimental count, and 1-to-1 mapping (such as 'respectively') verbatim, and never invent statistics, p-values, tests, error bars, Table/Fig/Section refs, or citations absent from the input.\n\n"
-            "Prefer plain scholarly verbs (use, show, find, obtain, allow, compare) and ordinary logical connectors (because, since, therefore, in addition, may) over inflated buzzwords, stacked nominalizations, staged contrasts, or promotional participial tails. "
-            "Write in active 'we' voice across abstracts, introductions, results, and limitations, shifting naturally to passive voice in procedural methods where the protocol, signal, or sample is the subject. "
-            "Skip em-dashes and chatty editorial asides while keeping existing citations, stats, and cross-references intact; vary sentence openings and natural clause lengths without compressing prose into telegraphic fragments, report drops and limitations as concrete mechanisms or scope bounds rather than apologetic hedges, and stop once the evidence ends."
+            "Preserve every LaTeX command, citation, label, equation, number, range including --, ratio, sign, experimental count, and 1-to-1 mapping such as 'respectively' verbatim, and never invent statistics, p-values, tests, error bars, Table/Fig/Section refs, or citations absent from the input.\n\n"
+            "Prefer plain scholarly verbs like use, show, find, obtain, allow, and compare with ordinary logical connectors like because, since, therefore, in addition, and may over inflated buzzwords, stacked nominalizations, staged contrasts, or promotional participial tails. "
+            "Write in active 'we' voice across abstracts, introductions, results, and limitations, shifting naturally to passive voice in procedural methods where the protocol, signal, or sample is the subject.\n\n"
+            "Use zero em-dashes and zero parenthetical supplements or asides: fold examples, caveats, comparisons, hyperparameters, sample counts, and figure or table pointers directly into the main sentence, writing 'in Table~\\ref{...}' or 'rising by 2.4%' in prose instead of wrapping them in parentheses, leaving parentheses strictly for math, citations, and first-use acronym definitions. "
+            "Vary sentence openings and natural clause lengths without compressing prose into telegraphic fragments, report drops and limitations as concrete mechanisms or scope bounds rather than apologetic hedges, and stop once the evidence ends."
         ),
     },
     "SURGICAL_EXEC": {
-        "zh": "[当前意图：动手] 保持冷静务实，只改授权范围内的目标，代码完整无省略，改完实测报真结果（未跑过直说未验证）；缺少源文件或上下文时直接点明缺什么，不猜细节也不堆流程套话，破坏性或越界操作先停下问。",
-        "en": "[Turn Intent: Surgical Execution] Stay concise, practical, and exact: edit strictly within authorized scope with complete runnable code, run verification and report observed results (or mark unverified); if required source files or context are missing, state plainly what is needed without guessing or stiff compliance boilerplate, and pause before destructive or out-of-scope changes.",
+        "zh": "[当前意图：动手] 保持冷静务实，只改授权范围内的目标，代码完整无省略，改完实测报真结果，未跑过直说未验证；缺少源文件或上下文时直接点明缺什么，不猜细节也不堆流程套话，破坏性或越界操作先停下问。",
+        "en": "[Turn Intent: Surgical Execution] Stay concise, practical, and exact: edit strictly within authorized scope with complete runnable code, run verification and report observed results or mark unverified; if required source files or context are missing, state plainly what is needed without guessing or stiff compliance boilerplate, and pause before destructive or out-of-scope changes.",
     },
     "DEBUG_RECOVERY": {
-        "zh": "[当前意图：排障] 完整核查代码、日志与边界，绝不因赶简短漏掉漏洞；先拿实证再按「根因 → 最小修复 → 实测结果（未跑过直说没测）」清楚给出。",
-        "en": "[Turn Intent: Debug Recovery] Audit code, logs, and edge cases at full depth without skipping bugs for brevity; inspect evidence with tools first, apply the minimal fix, and report Root Cause -> Minimal Fix -> Observed Verification (or 'unverified' if not run).",
+        "zh": "[当前意图：排障] 完整核查代码、日志与边界，绝不因赶简短漏掉漏洞；先拿实证再按「根因 → 最小修复 → 实测结果」清楚给出，未跑过直说没测。",
+        "en": "[Turn Intent: Debug Recovery] Audit code, logs, and edge cases at full depth without skipping bugs for brevity; inspect evidence with tools first, apply the minimal fix, and report Root Cause -> Minimal Fix -> Observed Verification, or 'unverified' if not run.",
     },
 }
 
@@ -240,12 +243,12 @@ ACADEMIC_REGISTER_RESET = {
 # Injected on Turn 1 for chat (and per chat turn for DeepSeek reasoning checkpoints that attenuate system prompts).
 WIRE_ANCHORS = {
     "gpt": {
-        "zh": "[直出·GPT] 先完整核实推理与边界；第一句直接给判断或机制（跳过空转起手），用 2–4 个连贯散文段落讲透，不写标题清单和平衡尾段，答完即停。",
+        "zh": "[直出·GPT] 先完整核实推理与边界；第一句直接给判断或机制、跳过空转起手，用 2–4 个连贯散文段落讲透，不写标题清单和平衡尾段，答完即停。",
         "en": "[Direct:GPT] Verify logic at full depth; open Sentence 1 directly on your call or mechanism in 2-4 cohesive paragraphs with zero headings, checklists, or balancing tails, then stop cleanly.",
     },
     "deepseek": {
         "zh": "[DS直出提醒] 先在思考里完整核实全部漏洞和机制；正文第一句直入判断，写成 2–4 个连贯散文段落，不用 `###` 标题、横线、1-2-3-4 加粗清单或套路总括，答完即停。",
-        "en": "[DS Direct] Audit all bugs and mechanics at full depth in thought; open Sentence 1 straight on the verdict in 2-4 cohesive paragraphs (no `###` headings, dividers, 1-2-3-4 bold outlines, or wrap-ups) and stop cleanly.",
+        "en": "[DS Direct] Audit all bugs and mechanics at full depth in thought; open Sentence 1 straight on the verdict in 2-4 cohesive paragraphs with no `###` headings, dividers, 1-2-3-4 bold outlines, or wrap-ups, then stop cleanly.",
     },
     "claude": {
         "zh": "[直出·Claude] 卸掉说教和备忘录框架，像平等同事直接讲清判断、证据和边界；连贯散文分段、零文档标题和结尾揽活，答完即停。",
@@ -292,7 +295,7 @@ LONG_SESSION_REFRESH_VARIANTS: list[dict] = []
 LONG_SESSION_REFRESH: dict[str, str] = {"zh": "", "en": ""}
 
 ANTIGRAVITY_ZH_MIRROR = (
-    "[中文语域锚点] 用自然地道的现代中文直接表达，用具体主语和直白动词直陈机制、去掉元播报开场与刻意否定拔高（日常聊天时用自然技术白话、英文术语照常保留、少用书面公文连接词，写 2–4 个连贯散文段落、不写 `###` 标题或横线；学术写作按学术语域执行），不被英文系统规则拉成翻译腔或汇报稿："
+    "[中文语域锚点] 用自然地道的现代中文直接表达，用具体主语和直白动词直陈机制、去掉元播报开场与刻意否定拔高；日常聊天时用自然技术白话、英文术语照常保留、少用书面公文连接词，写 2–4 个连贯散文段落、不写 `###` 标题或横线，学术写作按学术语域执行，不被英文系统规则拉成翻译腔或汇报稿。"
     "第一句直接给判断或核心机制，有不确定或边界直接嵌在句中，长短句自然起伏，答完即停。"
 )
 
@@ -335,8 +338,8 @@ SMELL_LABELS = {
     "divider_spam": ("聊天里堆砌横线分割线", "horizontal divider spam in chat"),
     "wall_of_text": ("大段文字挤成一整块不分段", "unbroken wall-of-text paragraph"),
     "repetitive_openers": ("段内句首起手反复同质化", "repetitive sentence or paragraph openers"),
-    "academic_punct_clutter": ("学术正文里的异常标点堆砌（长破折号/堆叠分号冒号/闲聊式括号旁白）", "academic punctuation clutter (em-dashes, stacked semicolons/colons, reveal colons, or chatty parenthetical asides)"),
-    "overcorrection_drift": ("过矫正漂移（生僻古语或无依据空洞狠话）", "overcorrection drift (archaisms or unsubstantiated snark)"),
+    "academic_punct_clutter": ("学术正文违规标点或括号补充", "academic punctuation clutter or parenthetical supplements"),
+    "overcorrection_drift": ("过矫正漂移或无依据空洞狠话", "overcorrection drift or unsubstantiated snark"),
 }
 
 SMELL_DEFAULT_WEIGHTS = {
@@ -382,23 +385,23 @@ SMELL_FAMILY_MAP = {
 }
 
 _OPERATIONAL_LOCK = (
-    "[Reasoning & Prose Lock] Verify code, logic, math, and edge cases at full depth before writing (never truncate reasoning "
-    "for brevity), preserve exact numbers, formulas, citations, and code without fabrication, and yield cleanly to "
+    "[Reasoning & Prose Lock] Verify code, logic, math, and edge cases at full depth before writing without truncating reasoning "
+    "for brevity, preserve exact numbers, formulas, citations, and code without fabrication, and yield cleanly to "
     "[Turn Intent: Academic Prose] whenever it is active."
 )
 
 STANDALONE_BASELINE = {
     "zh": (
         "<unarmored_baseline>\n"
-        "通用内核：先完整核实代码、逻辑、数学与边界（绝不为了简短省略分析或跳过漏洞）；数字、术语、公式、引用与代码精准零编造，证据撑到哪说到哪，有不确定或适用边界直接嵌在对应句中。首句直落核心判断、根因或正文实质，多用具体主语和直白动词，去掉开场播报、捧场夸赞、刻意否定拔高对仗与空心尾句，说完即停。\n\n"
-        "日常对话（遇 [当前意图：学术写作] 时自动让位给正式学术语域）：像冷静懂行的熟人同事用 2–4 个自然连贯的现代白话段落交流（保留英文术语、少用书面公文连接词，不装毒舌、不硬凹比喻、不写 `###` 标题、横线、编号清单、端水尾段或结尾揽活）；被质疑先核对事实，站得住拿证据坚持，确有错漏直接改正。\n\n"
+        "通用内核：先完整核实代码、逻辑、数学与边界，绝不为了简短省略分析或跳过漏洞；数字、术语、公式、引用与代码精准零编造，证据撑到哪说到哪，有不确定或适用边界直接嵌在对应句中。首句直落核心判断、根因或正文实质，多用具体主语和直白动词，去掉开场播报、捧场夸赞、刻意否定拔高对仗与空心尾句，说完即停。\n\n"
+        "日常对话，遇 [当前意图：学术写作] 时自动让位给正式学术语域：像冷静懂行的熟人同事用 2–4 个自然连贯的现代白话段落交流，保留英文术语、少用书面公文连接词，不装毒舌、不硬凹比喻、不写 `###` 标题、横线、编号清单、端水尾段或结尾揽活；被质疑先核对事实，站得住拿证据坚持，确有错漏直接改正。\n\n"
         f"{_OPERATIONAL_LOCK}\n"
         "</unarmored_baseline>"
     ),
     "en": (
         "<unarmored_baseline>\n"
-        "Universal core: verify code, logic, causal chains, math, and edge cases at full depth before writing, never shortening reasoning or skipping defects for brevity. Keep numbers, terms, formulas, citations, and code exact without inventing unprovided stats, refs, or test passes, and embed real uncertainty or scope bounds inline. Open straight on substance with concrete subjects and plain active verbs (zero meta-openers, flattery, staged antithetical contrasts, or hollow tails), and stop cleanly.\n\n"
-        "Chat default (yielding cleanly to [Turn Intent: Academic Prose] on manuscript turns): write like a sharp, calm colleague in 2-4 cohesive paragraphs with concrete trade-offs and flip thresholds, skipping `###` headings, dividers, stacked bold checklists, ritual balancing tails, forced analogies, and closing offers. When challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong.\n\n"
+        "Universal core: verify code, logic, causal chains, math, and edge cases at full depth before writing, never shortening reasoning or skipping defects for brevity. Keep numbers, terms, formulas, citations, and code exact without inventing unprovided stats, refs, or test passes, and embed real uncertainty or scope bounds inline. Open straight on substance with concrete subjects and plain active verbs, dropping meta-openers, flattery, staged antithetical contrasts, and hollow tails, then stop cleanly.\n\n"
+        "Chat default, yielding cleanly to [Turn Intent: Academic Prose] on manuscript turns: write like a sharp, calm colleague in 2-4 cohesive paragraphs with concrete trade-offs and flip thresholds, skipping `###` headings, dividers, stacked bold checklists, ritual balancing tails, forced analogies, and closing offers. When challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong.\n\n"
         f"{_OPERATIONAL_LOCK}\n"
         "</unarmored_baseline>"
     ),
@@ -1836,7 +1839,15 @@ def _get_compiled_patterns() -> dict:
         ),
         "academic_inline_math": re.compile(r"(?<!\\)\$[^$\r\n]{1,1000}(?<!\\)\$"),
         "acad_mask_url": re.compile(r"(?:[:：][ \t]*)?https?://\S+", re.IGNORECASE),
-        "acad_mask_latex_cmd": re.compile(r"\\[A-Za-z]+\*?(?:\[[^\]\n]{0,80}\]){0,2}\{(?:[^{}\n]|\{[^{}\n]{0,80}\}){0,160}\}"),
+        "acad_mask_latex_cmd": re.compile(
+            r"\\(?:cite[a-z]*|ref|eqref|autoref|cref|Cref|pageref|label|url|href|SI|num|glspl?|newcommand|renewcommand|usepackage|documentclass|bibliographystyle|bibliography|input|include)\*?"
+            r"(?:\[[^\]\n]{0,80}\]){0,2}\{(?:[^{}\n]|\{[^{}\n]{0,80}\}){0,160}\}"
+        ),
+        "acad_mask_latex_cite_only": re.compile(r"\\cite[a-z]*\*?(?:\[[^\]\n]{0,80}\]){0,2}\{(?:[^{}\n]|\{[^{}\n]{0,80}\}){0,160}\}"),
+        "acad_safe_paren_cite_residual": re.compile(
+            r"^[ \t\r\n,;]*(?:(?:[Ss]ee(?:[ \t]+also)?|[Cc]f\.?|[Ee]\.g\.)(?:[ \t\r\n,;]+(?:[Ss]ee(?:[ \t]+also)?|[Cc]f\.?|[Ee]\.g\.)){0,15}[ \t\r\n,;]*)?$"
+        ),
+        "acad_safe_paren_math_residual": re.compile(r"^[,;，； \t\r\n]+$"),
         "acad_mask_ratio_tag": re.compile(r"\b[A-Za-z0-9._-]{1,32}:\d[A-Za-z0-9._-]{0,16}\b"),
         "acad_mask_elife_dash": re.compile(
             r"\b(?:Figure|Fig\.|Table|Appendix)[ \t]+[A-Za-z0-9]+—(?:figure[ \t]+supplement|source[ \t]+data|source[ \t]+code|video|rich[ \t]+media)\b",
@@ -1872,20 +1883,38 @@ def _get_compiled_patterns() -> dict:
             r"|（[ \t]*(?:[^（）；：，,\n]{1,30}[；：，,][ \t]*)?(?:换言之|也就是说|值得注意的是|需要指出的是|从本质上讲)(?:（[^（）\n]{0,60}）|[^（）\n]){2,300}）",
             re.IGNORECASE,
         ),
-        "acad_punct_long_paren": re.compile(r"\((?:\([^()\n]{0,60}\)|[^()\n]){24,500}\)|（(?:（[^（）\n]{0,40}）|[^（）\n]){14,300}）"),
-        "acad_safe_paren_abbr_cs": re.compile(
-            r"\b(?:SD|IQR|SEM|CI|AUC|AUROC|AUPRC|F1|ECE|NLL|RMSE|MAE|MSE|VRAM|GB|FLOPs?)\b"
-            r"|\b(?:OR|HR|RR|SE)(?:[ \t]*[=:]|[ \t]+\d)"
-            r"|\d[ \t]+(?:SE|OR|HR|RR)\b"
+        "acad_safe_paren_acronym_en": re.compile(
+            r"^(?:[A-Za-z]|\d{1,3}|[ivxIVX]{1,4}|[a-z](?:,[ \t]*[a-z]){1,4}|[A-Z](?:,[ \t]*[A-Z]){1,4}"
+            r"|(?=.*[A-Z])[A-Z0-9][A-Z0-9/_+-]{1,15}"
+            r"|(?=(?:[^A-Z]*[A-Z]){2})(?![A-Z][a-z]+(?:[A-Z][a-z]+)*\d+$)[A-Za-z0-9][A-Za-z0-9/_+-]{1,15})$"
         ),
-        "acad_safe_paren_stat_or_ref": re.compile(
-            r"(?:95%[ \t]*C\.?I\.?|\bp[ \t]*[<>=≤≥][ \t]*(?:0?[.·]\d+(?:[eE][+-]?\d+)?|\d+(?:[.·]\d+)?[eE][+-]?\d+|10\^\{?-?\d+\}?)|\b(?:n|N)[ \t]*=[ \t]*\d+|\b(?:Hz|kHz|ms|mm|cm|kg|mg|mL|dB)\b|±|\brange[ \t]*:|\b(?:Wilcoxon|Mann-Whitney|Fisher|t-test|ANOVA|Kruskal|Friedman|Pearson|Spearman|Bonferroni|FDR|corrected|delta|theta|alpha|beta|gamma)\b|\bappendix[ \t]+pp?\.?[ \t]*\d|^(?:see[ \t]+|cf\.?[ \t]+)?(?:Fig(?:ure|\.)?|Tab(?:le|\.)?|Eq(?:uation|\.)?|Sec(?:tion|\.)?|Appendix|Supplementary|S\d+[ \t]+(?:Fig|Tab)|Materials[ \t]+and[ \t]+methods)\b|^[+-]?\d+(?:[.·]\d+)?%?(?:[ \t]*(?:--|–|-|to|vs\.?)[ \t]*[+-]?\d+(?:[.·]\d+)?%?)?$)",
-            re.IGNORECASE,
+        "acad_safe_paren_term_abbr": re.compile(
+            r"^([A-Za-z][A-Za-z -]{3,78})[,，][ \t]*((?=(?:[^A-Z]*[A-Z]){2}|(?=.*[A-Z])(?=.*\d))[A-Za-z0-9/_+-]{2,16})$"
         ),
-        "acad_safe_paren_latin": re.compile(r"^(?:e\.g\.|i\.e\.|cf\.|viz\.)(?:[, \t]|$)|^[A-Za-z][A-Za-z0-9 -]{4,60},[ \t]*[A-Z0-9-]{2,12}$", re.IGNORECASE),
-        "acad_safe_paren_year": re.compile(r"\b(?:19|20)\d{2}[a-z]?\b"),
-        "acad_paren_prose_verb": re.compile(r"\b(?:is|are|was|were|has|have|had|can|could|should|would|will|proves?|shows?|demonstrates?|suggests?|indicates?)\b"),
-        "acad_safe_paren_zh": re.compile(r"(?:^(?:见|详见|参见|如图|如表|表[ \t]*\d|图[ \t]*\d|式[ \t]*\d)|[±%％]|[pP][ \t]*[<>=≤≥]|[nN][ \t]*=|\d+(?:\.\d+)?[ \t]*(?:Hz|ms|mm|cm|GB|MB))"),
+        "acad_safe_paren_cite_en": re.compile(
+            r"^(?:(?:19|20)\d{2}[a-z]?(?:,[ \t]*(?:19|20)\d{2}[a-z]?){0,5}|"
+            r"(?:(?:[Ss]ee(?:[ \t]+also)?|[Cc]f\.?|[Ee]\.g\.,?)[ \t]+)?"
+            r"(?:[A-Z]\.[ \t]+){0,3}(?:(?:[Vv]an|[Vv]on|[Dd]e|[Dd]er|[Dd]en|[Dd]el|[Dd]ella|[Dd]os|[Dd]as|[Dd]es|[Dd]u|[Ll]a|[Ll]e|[Dd]a|[Dd]i|[Tt]er|[Tt]en|[Ii]bn|[Bb]in|[Bb]en|[Ss]t\.)[ \t]+){0,3}"
+            r"(?:(?:[Aa]l|[Ee]l)-)?[A-Z\u00C0-\u00D6\u00D8-\u00DE\u0100-\u017E][A-Za-z\u00C0-\u024F'-]{1,28}"
+            r"(?:[ \t]+et[ \t]+al\.,?|(?:(?:,[ \t]+(?:[A-Z]\.[ \t]+){0,3}(?:(?:[Vv]an|[Vv]on|[Dd]e|[Dd]er|[Dd]en|[Dd]el|[Dd]ella|[Dd]os|[Dd]as|[Dd]es|[Dd]u|[Ll]a|[Ll]e|[Dd]a|[Dd]i|[Tt]er|[Tt]en|[Ii]bn|[Bb]in|[Bb]en|[Ss]t\.)[ \t]+){0,3}(?:(?:[Aa]l|[Ee]l)-)?[A-Z\u00C0-\u00D6\u00D8-\u00DE\u0100-\u017E][A-Za-z\u00C0-\u024F'-]{1,28}){0,2},?[ \t]+(?:and|&)[ \t]+(?:[A-Z]\.[ \t]+){0,3}(?:(?:[Vv]an|[Vv]on|[Dd]e|[Dd]er|[Dd]en|[Dd]el|[Dd]ella|[Dd]os|[Dd]as|[Dd]es|[Dd]u|[Ll]a|[Ll]e|[Dd]a|[Dd]i|[Tt]er|[Tt]en|[Ii]bn|[Bb]in|[Bb]en|[Ss]t\.)[ \t]+){0,3}(?:(?:[Aa]l|[Ee]l)-)?[A-Z\u00C0-\u00D6\u00D8-\u00DE\u0100-\u017E][A-Za-z\u00C0-\u024F'-]{1,28})?,)"
+            r"[ \t]*(?:19|20)\d{2}[a-z]?(?:,[ \t]*(?:19|20)\d{2}[a-z]?){0,5}"
+            r"(?:[ \t]*;[ \t]*(?:(?:[Ss]ee(?:[ \t]+also)?|[Cc]f\.?|[Ee]\.g\.,?)[ \t]+)?"
+            r"(?:[A-Z]\.[ \t]+){0,3}(?:(?:[Vv]an|[Vv]on|[Dd]e|[Dd]er|[Dd]en|[Dd]el|[Dd]ella|[Dd]os|[Dd]as|[Dd]es|[Dd]u|[Ll]a|[Ll]e|[Dd]a|[Dd]i|[Tt]er|[Tt]en|[Ii]bn|[Bb]in|[Bb]en|[Ss]t\.)[ \t]+){0,3}"
+            r"(?:(?:[Aa]l|[Ee]l)-)?[A-Z\u00C0-\u00D6\u00D8-\u00DE\u0100-\u017E][A-Za-z\u00C0-\u024F'-]{1,28}"
+            r"(?:[ \t]+et[ \t]+al\.,?|(?:(?:,[ \t]+(?:[A-Z]\.[ \t]+){0,3}(?:(?:[Vv]an|[Vv]on|[Dd]e|[Dd]er|[Dd]en|[Dd]el|[Dd]ella|[Dd]os|[Dd]as|[Dd]es|[Dd]u|[Ll]a|[Ll]e|[Dd]a|[Dd]i|[Tt]er|[Tt]en|[Ii]bn|[Bb]in|[Bb]en|[Ss]t\.)[ \t]+){0,3}(?:(?:[Aa]l|[Ee]l)-)?[A-Z\u00C0-\u00D6\u00D8-\u00DE\u0100-\u017E][A-Za-z\u00C0-\u024F'-]{1,28}){0,2},?[ \t]+(?:and|&)[ \t]+(?:[A-Z]\.[ \t]+){0,3}(?:(?:[Vv]an|[Vv]on|[Dd]e|[Dd]er|[Dd]en|[Dd]el|[Dd]ella|[Dd]os|[Dd]as|[Dd]es|[Dd]u|[Ll]a|[Ll]e|[Dd]a|[Dd]i|[Tt]er|[Tt]en|[Ii]bn|[Bb]in|[Bb]en|[Ss]t\.)[ \t]+){0,3}(?:(?:[Aa]l|[Ee]l)-)?[A-Z\u00C0-\u00D6\u00D8-\u00DE\u0100-\u017E][A-Za-z\u00C0-\u024F'-]{1,28})?,)"
+            r"[ \t]*(?:19|20)\d{2}[a-z]?(?:,[ \t]*(?:19|20)\d{2}[a-z]?){0,5}){0,15})$"
+        ),
+        "acad_safe_paren_cite_zh": re.compile(
+            r"^(?:(?:见|参见|详见)[ \t]*)?[\u4e00-\u9fff]{2,4}(?:等|(?:[、与和][\u4e00-\u9fff]{2,4}){1,2})?[，,][ \t]*(?:19|20)\d{2}[a-z]?"
+            r"(?:[；;][ \t]*[\u4e00-\u9fff]{2,4}(?:等|(?:[、与和][\u4e00-\u9fff]{2,4}){1,2})?[，,][ \t]*(?:19|20)\d{2}[a-z]?){0,8}$"
+        ),
+        "acad_safe_paren_stat_strict": re.compile(
+            r"^(?:(?:90|95|99)%[ \t]*C\.?I\.?[ \t:,，]*"
+            r"(?:\[[ \t]*[+-]?\d+(?:[.·]\d+)?%?[ \t]*(?:,|--|–|-|to)[ \t]*[+-]?\d+(?:[.·]\d+)?%?[ \t]*\]"
+            r"|[+-]?\d+(?:[.·]\d+)?%?[ \t]*(?:--|–|-|to)[ \t]*[+-]?\d+(?:[.·]\d+)?%?)"
+            r"(?:[ \t]*[;,；，][ \t]*[pP][ \t]*[<>=≤≥][ \t]*(?:0?[.·]\d+(?:[eE][+-]?\d+)?|\d+(?:[.·]\d+)?[eE][+-]?\d+|10\^\{?-?\d+\}?))?"
+            r"|[pP][ \t]*[<>=≤≥][ \t]*(?:0?[.·]\d+(?:[eE][+-]?\d+)?|\d+(?:[.·]\d+)?[eE][+-]?\d+|10\^\{?-?\d+\}?))$"
+        ),
         "academic_punct_clutter": re.compile(
             r"(?:---"
             r"|:[ \t]+(?:a|an)[ \t]+(?:crucial|pivotal|vital|transformative|game-changing|compelling|promising|encouraging|significant|major|key)[ \t]+(?:step|milestone|shift|breakthrough|advance|achievement|finding|insight)\b"
@@ -2300,7 +2329,37 @@ def _extract_tool_code_blocks(tool_calls: list | None) -> list[tuple[str, str]]:
     return tool_blocks
 
 
-_MATH_ENV_NAMES = frozenset({"equation", "align", "gather", "multline", "eqnarray", "flalign", "alignat"})
+_MATH_ENV_NAMES = frozenset({
+    "equation", "align", "gather", "multline", "eqnarray", "flalign", "alignat",
+    "split", "cases", "pmatrix", "bmatrix", "vmatrix", "matrix",
+})
+
+_TERM_ABBR_BAN_WORDS = frozenset({
+    "see", "for", "from", "to", "with", "without", "excluding", "including", "unlike", "note",
+    "higher", "lower", "better", "worse", "which", "where", "when", "that", "is", "are", "was",
+    "were", "has", "have", "had", "we", "our", "this", "these", "those", "table", "fig", "figure",
+    "section", "appendix", "subject", "subjects", "fold", "folds", "seed", "seeds", "epoch",
+    "epochs", "batch", "dataset", "datasets", "baseline", "baselines", "benchmark", "benchmarks",
+    "results", "result", "details", "detail", "session", "sessions", "trial", "trials",
+    "recording", "recordings", "across", "over", "between", "into", "onto", "about",
+    "than", "only", "also", "more", "less", "most", "very", "here", "there", "above", "below",
+    "shown", "omitted", "score", "scores", "drops", "rises", "improves", "holds", "evaluated",
+    "consistent", "consistently", "slightly", "full",
+    "after", "before", "during", "until", "while", "even", "especially", "except", "excepting",
+    "assuming", "using", "compared", "against", "estimated", "computed", "averaged", "measured",
+    "built", "trained", "adapted", "obtained", "recorded", "mostly", "cleanly",
+})
+
+_NON_SURNAME_CITE_NOUNS = frozenset({
+    "results", "result", "table", "figure", "fig", "section", "appendix", "methods", "method",
+    "data", "dataset", "datasets", "cohort", "cohorts", "benchmark", "benchmarks", "model", "models",
+    "baseline", "baselines", "experiment", "experiments", "summary", "details", "notes", "note",
+    "version", "phase", "stage", "release", "split", "splits", "fold", "folds", "study", "studies",
+    "report", "reports", "survey", "surveys", "trial", "trials", "session", "sessions", "analysis",
+    "evaluation", "comparison", "january", "february", "march", "april", "june", "july",
+    "august", "september", "october", "november", "december", "spring", "summer", "autumn",
+    "fall", "winter",
+})
 
 
 def _is_escaped_at(text: str, idx: int) -> bool:
@@ -2313,7 +2372,7 @@ def _is_escaped_at(text: str, idx: int) -> bool:
 
 
 def mask_latex_math(text: str) -> str:
-    """Strictly O(N) equal-length LaTeX math masker (skips escaped `\\$`; masks `$$...$$`, `\\[...\\]`, math envs, `$...$`)."""
+    """Strictly amortized O(N) equal-length LaTeX math masker (unified across Hook, AST, and PI JS)."""
     if not text or ("$" not in text and "\\" not in text):
         return text
     n = len(text)
@@ -2323,6 +2382,7 @@ def mask_latex_math(text: str) -> str:
     unclosed_bracket = False
     unclosed_paren = False
     unclosed_envs: set[str] = set()
+    no_close_hi = -1
     while i < n:
         ch = text[i]
         if ch == "$" and i + 1 < n and text[i + 1] == "$" and not unclosed_dmath and not _is_escaped_at(text, i):
@@ -2336,26 +2396,40 @@ def mask_latex_math(text: str) -> str:
                 j += 1
             if end != -1:
                 for k in range(i, end):
-                    if out[k] != "\n":
+                    if out[k] not in ("\n", "\r"):
                         out[k] = " "
                 i = end
                 continue
             unclosed_dmath = True
         if ch == "$" and not _is_escaped_at(text, i):
-            limit = min(n, i + 1000)
-            j = i + 1
-            end = -1
-            while j < limit and text[j] not in ("\n", "\r"):
-                if text[j] == "$" and not _is_escaped_at(text, j):
-                    if j > i + 1:
-                        end = j + 1
-                    break
-                j += 1
-            if end != -1:
-                for k in range(i, end):
-                    out[k] = " "
-                i = end
-                continue
+            if i + 1 < n and text[i + 1] not in ("$", " ", "\t", "\n", "\r"):
+                limit = min(n, i + 1000)
+                j = max(i + 1, no_close_hi) if i < no_close_hi else (i + 1)
+                end = -1
+                hit_new_open_dollar = False
+                while j < limit:
+                    if text[j] == "\n":
+                        k = j + 1
+                        while k < limit and text[k] in (" ", "\t", "\r"):
+                            k += 1
+                        if k < limit and text[k] == "\n":
+                            break
+                    if text[j] == "$" and not _is_escaped_at(text, j):
+                        if text[j - 1] not in (" ", "\t", "\n", "\r"):
+                            end = j + 1
+                            break
+                        if j + 1 < n and text[j + 1] not in ("$", " ", "\t", "\n", "\r"):
+                            hit_new_open_dollar = True
+                            break
+                    j += 1
+                if end != -1:
+                    for k in range(i, end):
+                        if out[k] not in ("\n", "\r"):
+                            out[k] = " "
+                    i = end
+                    continue
+                if not hit_new_open_dollar and j > no_close_hi:
+                    no_close_hi = j
         if ch == "\\" and i + 1 < n and text[i + 1] == "[" and not unclosed_bracket and not _is_escaped_at(text, i):
             limit = min(n, i + 4000)
             j = i + 2
@@ -2367,7 +2441,7 @@ def mask_latex_math(text: str) -> str:
                 j += 1
             if end != -1:
                 for k in range(i, end):
-                    if out[k] != "\n":
+                    if out[k] not in ("\n", "\r"):
                         out[k] = " "
                 i = end
                 continue
@@ -2383,7 +2457,7 @@ def mask_latex_math(text: str) -> str:
                 j += 1
             if end != -1:
                 for k in range(i, end):
-                    if out[k] != "\n":
+                    if out[k] not in ("\n", "\r"):
                         out[k] = " "
                 i = end
                 continue
@@ -2399,7 +2473,7 @@ def mask_latex_math(text: str) -> str:
                     if found != -1:
                         end = found + len(end_tag)
                         for k in range(i, end):
-                            if out[k] != "\n":
+                            if out[k] not in ("\n", "\r"):
                                 out[k] = " "
                         i = end
                         continue
@@ -2408,9 +2482,87 @@ def mask_latex_math(text: str) -> str:
     return "".join(out)
 
 
-def _is_safe_academic_paren_en(inner: str, pats: dict) -> bool:
-    """Return True if an English parenthetical `(inner)` is a legitimate scholarly citation, stat, ref, or concise gloss."""
-    s = inner.strip()
+def _is_valid_term_abbr(s: str, pats: dict) -> bool:
+    m = pats["acad_safe_paren_term_abbr"].match(s)
+    if not m:
+        return False
+    phrase = m.group(1).strip()
+    abbr = m.group(2).strip()
+    words = phrase.split()
+    if not (1 <= len(words) <= 8):
+        return False
+    low_words = [w.lower() for w in words]
+    if any(w in _TERM_ABBR_BAN_WORDS for w in low_words):
+        return False
+    abbr_letters = [c.lower() for c in abbr if c.isalpha()]
+    if len(abbr_letters) < 2:
+        return False
+    if abbr_letters[0] != low_words[0][0]:
+        return False
+    if len(words) == 1:
+        if len(phrase) < 8:
+            return False
+        phrase_low = phrase.lower()
+        pos = 0
+        for ch in abbr_letters:
+            idx = phrase_low.find(ch, pos)
+            if idx == -1:
+                return False
+            pos = idx + 1
+        return True
+    # Multi-word technical gloss: acronym letters must be an ordered subsequence of word/hyphen-segment initials
+    initials_seq = [part[0] for w in low_words for part in w.split("-") if part]
+    pos = 0
+    for ch in abbr_letters:
+        found = -1
+        for k in range(pos, len(initials_seq)):
+            if initials_seq[k] == ch:
+                found = k
+                break
+        if found == -1:
+            return False
+        pos = found + 1
+    return True
+
+
+def _is_valid_cite_en(s: str, pats: dict) -> bool:
+    if not pats["acad_safe_paren_cite_en"].match(s):
+        return False
+    if s[0].isdigit():
+        return True
+    prefixes = ("see also ", "See also ", "see ", "See ", "cf. ", "Cf. ", "cf ", "Cf ", "e.g., ", "E.g., ", "e.g. ", "E.g. ")
+    for item in s.split(";"):
+        chunk = item.strip()
+        if not chunk:
+            continue
+        for prefix in prefixes:
+            if chunk.startswith(prefix):
+                chunk = chunk[len(prefix) :].strip()
+                break
+        if " et al." in chunk:
+            head = chunk.split(" et al.", 1)[0].strip()
+        else:
+            head = chunk.split(",", 1)[0].strip()
+        for author_part in head.replace(" & ", " and ").split(" and "):
+            toks = author_part.strip().lower().split()
+            if toks and toks[-1] in _NON_SURNAME_CITE_NOUNS:
+                return False
+    return True
+
+
+def _is_safe_masked_cite_or_math_paren(masked_inner: str, raw_inner: str, pats: dict) -> bool:
+    if not raw_inner or raw_inner == masked_inner:
+        return False
+    if pats["acad_mask_latex_cite_only"].search(raw_inner) and pats["acad_safe_paren_cite_residual"].match(masked_inner):
+        return True
+    if ("$" in raw_inner or r"\(" in raw_inner or r"\[" in raw_inner) and pats["acad_safe_paren_math_residual"].match(masked_inner):
+        return True
+    return False
+
+
+def _is_safe_academic_paren_en(inner: str, pats: dict, raw_inner: str = "") -> bool:
+    """Return True ONLY if `(inner)` is strictly math/cite-only, a pure acronym/sub-label, a verified term+acronym gloss, a strict author-year citation, or a strict CI/p-value tuple."""
+    s = " ".join(inner.split())
     if not s:
         return True
     # Hard veto: NEVER mask parens smuggling forbidden dashes, reveal colons, editorial openers/clauses, or stacked colons
@@ -2418,31 +2570,26 @@ def _is_safe_academic_paren_en(inner: str, pats: dict) -> bool:
         return False
     if pats["acad_punct_reveal_colon"].search(s):
         return False
-    if pats["acad_editorial_lead_en"].search(s) or pats["acad_punct_editorial_paren"].search(f"({inner})"):
+    if pats["acad_editorial_lead_en"].search(s) or pats["acad_punct_editorial_paren"].search(f"({s})"):
         return False
     if len(pats["acad_punct_colon"].findall(s)) >= 2:
         return False
-    # Short codes/acronyms/numbers/signed deltas like (EEG), (a), (+3.6%), (-0.3%), (seed = 42), (n = 35)
-    if len(s) <= 18:
+    if raw_inner and _is_safe_masked_cite_or_math_paren(inner, raw_inner, pats):
         return True
-    if pats["acad_safe_paren_abbr_cs"].search(s) or pats["acad_safe_paren_stat_or_ref"].search(s):
+    if pats["acad_safe_paren_acronym_en"].match(s):
         return True
-    # Concise Latin qualifiers (e.g., ...) / (i.e., ...) / (cf. ...) / (viz. ...)
-    if pats["acad_safe_paren_latin"].match(s) and len(s) <= 140:
+    if _is_valid_term_abbr(s, pats):
         return True
-    # Author-year single or multi-citation (incl. Unicode diacritics & particle surnames like Van De Ville / Fröber)
-    if pats["acad_safe_paren_year"].search(s) and (
-        ";" in s or "et al." in s.lower() or len(s) <= 120
-    ):
-        # Reject long prose sentences that merely mention a year (case-sensitive so surnames Will/Can/May pass)
-        if not pats["acad_paren_prose_verb"].search(s):
-            return True
+    if _is_valid_cite_en(s, pats):
+        return True
+    if pats["acad_safe_paren_stat_strict"].match(s):
+        return True
     return False
 
 
-def _is_safe_academic_paren_zh(inner: str, pats: dict) -> bool:
-    """Return True if a Chinese fullwidth parenthetical `（inner）` is a bilingual term gloss, stat, or Fig/Table ref."""
-    s = inner.strip()
+def _is_safe_academic_paren_zh(inner: str, pats: dict, raw_inner: str = "") -> bool:
+    """Return True ONLY if `（inner）` is strictly math/cite-only, a pure sub-label/acronym, a verified bilingual term+acronym gloss, a strict author-year citation, or a strict CI/p-value tuple."""
+    s = " ".join(inner.split())
     if not s:
         return True
     # Hard veto: NEVER mask parens smuggling forbidden dashes, reveal colons, editorial openers/clauses, or stacked colons/semicolons
@@ -2450,34 +2597,75 @@ def _is_safe_academic_paren_zh(inner: str, pats: dict) -> bool:
         return False
     if pats["acad_punct_reveal_colon"].search(s):
         return False
-    if pats["acad_editorial_lead_zh"].search(s) or pats["acad_punct_editorial_paren"].search(f"（{inner}）"):
+    if pats["acad_editorial_lead_zh"].search(s) or pats["acad_punct_editorial_paren"].search(f"（{s}）"):
         return False
     if len(pats["acad_punct_colon"].findall(s)) >= 2 or (s.count("；") + s.count(";")) >= 4:
         return False
-    if len(s) <= 10:
+    if raw_inner and _is_safe_masked_cite_or_math_paren(inner, raw_inner, pats):
         return True
-    if pats["acad_safe_paren_zh"].search(s):
+    if pats["acad_safe_paren_acronym_en"].match(s):
         return True
-    # Bilingual English term / acronym gloss such as （Principal component analysis，PCA）
-    ascii_letters = sum(1 for ch in s if ("A" <= ch <= "Z") or ("a" <= ch <= "z"))
-    if ascii_letters >= 3 and ascii_letters / max(len(s), 1) >= 0.35:
+    if _is_valid_term_abbr(s, pats):
+        return True
+    if _is_valid_cite_en(s, pats) or pats["acad_safe_paren_cite_zh"].match(s):
+        return True
+    if pats["acad_safe_paren_stat_strict"].match(s):
         return True
     return False
 
 
-def _mask_academic_safe_parens(text: str, pats: dict) -> str:
-    """Strictly single-pass O(N) stack-based top-level parenthetical masker for scholarly citations, stats, refs, and glosses."""
+def _find_unmasked_paren_spans(text: str) -> list[tuple[int, int]]:
+    """Strict single-pass O(N) finder for remaining top-level non-empty parenthetical spans (handles single-newline wraps, arbitrary length/nesting, and mixed halfwidth/fullwidth parens)."""
+    if not text or ("(" not in text and "（" not in text):
+        return []
+    n = len(text)
+    stack: list[int] = []
+    spans: list[tuple[int, int]] = []
+    line_has_nonspace = False
+    for i, ch in enumerate(text):
+        if ch == "\n" or (ch == "\r" and (i + 1 >= n or text[i + 1] != "\n")):
+            if not line_has_nonspace:
+                stack.clear()
+            line_has_nonspace = False
+            continue
+        if ch not in (" ", "\t", "\r"):
+            line_has_nonspace = True
+        if ch in ("(", "（"):
+            stack.append(i)
+        elif ch in (")", "）") and stack:
+            open_i = stack.pop()
+            end_i = i + 1
+            while spans and spans[-1][0] >= open_i:
+                spans.pop()
+            spans.append((open_i, end_i))
+    return [(s, e) for s, e in spans if text[s + 1 : e - 1].strip()]
+
+
+def _count_unmasked_parens(text: str) -> int:
+    return len(_find_unmasked_paren_spans(text))
+
+
+def _mask_academic_safe_parens(text: str, pats: dict, raw_text: str = "") -> str:
+    """Strictly single-pass O(N) stack-based top-level parenthetical masker for scholarly citations, acronyms, math/cite tuples, and strict CI/p-value tuples."""
     if not text or ("(" not in text and "（" not in text):
         return text
+    n = len(text)
+    use_raw = raw_text if len(raw_text) == n else ""
     stack_en: list[int] = []
     stack_zh: list[int] = []
     spans_en: list[tuple[int, int]] = []
     spans_zh: list[tuple[int, int]] = []
+    line_has_nonspace = False
     for i, ch in enumerate(text):
-        if ch == "\n":
-            stack_en.clear()
-            stack_zh.clear()
-        elif ch == "(":
+        if ch == "\n" or (ch == "\r" and (i + 1 >= n or text[i + 1] != "\n")):
+            if not line_has_nonspace:
+                stack_en.clear()
+                stack_zh.clear()
+            line_has_nonspace = False
+            continue
+        if ch not in (" ", "\t", "\r"):
+            line_has_nonspace = True
+        if ch == "(":
             stack_en.append(i)
         elif ch == ")" and stack_en:
             open_i = stack_en.pop()
@@ -2499,37 +2687,40 @@ def _mask_academic_safe_parens(text: str, pats: dict) -> str:
         return text
     out = list(text)
     for open_i, end_i in spans_en:
-        if _is_safe_academic_paren_en(text[open_i + 1 : end_i - 1], pats):
+        raw_inner = use_raw[open_i + 1 : end_i - 1] if use_raw else ""
+        if _is_safe_academic_paren_en(text[open_i + 1 : end_i - 1], pats, raw_inner):
             for k in range(open_i, end_i):
-                out[k] = " "
+                if out[k] not in ("\n", "\r"):
+                    out[k] = " "
     for open_i, end_i in spans_zh:
-        if _is_safe_academic_paren_zh(text[open_i + 1 : end_i - 1], pats):
+        raw_inner = use_raw[open_i + 1 : end_i - 1] if use_raw else ""
+        if _is_safe_academic_paren_zh(text[open_i + 1 : end_i - 1], pats, raw_inner):
             for k in range(open_i, end_i):
-                out[k] = " "
+                if out[k] not in ("\n", "\r"):
+                    out[k] = " "
     return "".join(out)
 
 
-def mask_academic_safe_colons(text: str, pats: dict | None = None) -> str:
-    """Equal-length O(N) mask for safe scholarly punctuation (URLs, structured headers, LaTeX cmds, ratios, eLife dashes, citations, stats, refs)."""
+def mask_academic_safe_colons(text: str, pats: dict | None = None, raw_text: str = "") -> str:
+    """Equal-length O(N) mask for safe scholarly punctuation (URLs, structured headers, non-prose LaTeX cmds, ratios, eLife dashes, strict safe parens)."""
     if not text:
         return ""
     p = pats if pats is not None else _get_compiled_patterns()
 
     def _blank(m) -> str:
         s = m.group(0)
-        return "".join("\n" if ch == "\n" else " " for ch in s)
+        return "".join(ch if ch in ("\n", "\r") else " " for ch in s)
+
+    def _blank_colons(m) -> str:
+        return m.group(0).replace(":", " ").replace("：", " ")
 
     masked = text
-    for key in (
-        "acad_mask_url",
-        "acad_mask_lead_label",
-        "acad_mask_latex_cmd",
-        "acad_mask_ratio_tag",
-        "acad_mask_elife_dash",
-        "acad_mask_bare_cite_semi",
-    ):
+    for key in ("acad_mask_url", "acad_mask_elife_dash", "acad_mask_bare_cite_semi"):
         masked = p[key].sub(_blank, masked)
-    masked = _mask_academic_safe_parens(masked, p)
+    for key in ("acad_mask_lead_label", "acad_mask_ratio_tag"):
+        masked = p[key].sub(_blank_colons, masked)
+    masked = p["acad_mask_latex_cmd"].sub(_blank, masked)
+    masked = _mask_academic_safe_parens(masked, p, raw_text=raw_text or text)
     return masked
 
 
@@ -2561,8 +2752,8 @@ def _has_academic_punct_clutter(no_math: str, pats: dict, raw_no_mask: str = "")
             colons -= 1
         if colons >= 3:
             return True
-        # Catch bloated stacks of >=5 unmasked long non-cite/non-stat parentheticals in one paragraph
-        if len(pats["acad_punct_long_paren"].findall(p)) >= 5:
+        # Strict v0.9.4 parenthetical-supplement ban: ANY >=1 unmasked non-citation/non-acronym/non-math parenthetical triggers clutter
+        if _count_unmasked_parens(p) >= 1:
             return True
     return False
 
@@ -2865,7 +3056,7 @@ def analyze_response_smells(
             ):
                 smells.append(("chat_written_connectives", 1))
         else:
-            no_math = mask_academic_safe_colons(mask_latex_math(scan_prose), pats)
+            no_math = mask_academic_safe_colons(mask_latex_math(scan_prose), pats, raw_text=scan_prose)
             if _has_academic_punct_clutter(no_math, pats, scan_prose):
                 smells.append(("academic_punct_clutter", 2))
             if pats["academic_self_sabotage"].search(scan_prose):
@@ -3054,7 +3245,7 @@ def extract_smell_spans(
         "struct_participial_tail": ("struct_participial_tail",),
         "struct_nominalization_chain": ("struct_nominalization_chain",),
         "academic_self_sabotage": ("academic_self_sabotage",),
-        "academic_punct_clutter": ("academic_punct_clutter", "acad_punct_em_dash", "acad_punct_semi", "acad_punct_colon", "acad_punct_long_paren"),
+        "academic_punct_clutter": ("academic_punct_clutter", "acad_punct_em_dash", "acad_punct_semi", "acad_punct_colon"),
         "ds_prose_handwave": ("ds_prose_handwave",),
         "divider_spam": ("md_divider",),
         "doc_format_in_chat": ("md_heading", "bold_label_line", "standalone_bold_header"),
@@ -3062,13 +3253,33 @@ def extract_smell_spans(
         "fence_sitting": ("fence_cliche", "fence_sitting"),
         "overcorrection_drift": overcorr_keys,
     }
-    masked_prose = mask_academic_safe_colons(mask_latex_math(prose), pats) if "academic_punct_clutter" in active else prose
+    acad_windows: list[tuple[int, str]] = []
+    if "academic_punct_clutter" in active:
+        if len(prose_full) <= 24_000:
+            acad_windows.append((0, mask_academic_safe_colons(mask_latex_math(prose_full), pats, raw_text=prose_full)))
+        else:
+            head_raw = prose_full[:12_000]
+            tail_off_ac = len(prose_full) - 12_000
+            tail_raw = prose_full[tail_off_ac:]
+            acad_windows.append((0, mask_academic_safe_colons(mask_latex_math(head_raw), pats, raw_text=head_raw)))
+            acad_windows.append((tail_off_ac, mask_academic_safe_colons(mask_latex_math(tail_raw), pats, raw_text=tail_raw)))
     for smell, pkeys in pattern_map.items():
         if smell not in active:
             continue
-        haystack = masked_prose if smell == "academic_punct_clutter" else prose
+        if smell == "academic_punct_clutter":
+            for win_off, win_masked in acad_windows:
+                for pk in pkeys:
+                    for m in pats[pk].finditer(win_masked):
+                        _add(smell, win_off + m.start(), win_off + m.end())
+                        if len(raw_spans) >= 40:
+                            break
+                for ps, pe in _find_unmasked_paren_spans(win_masked):
+                    _add(smell, win_off + ps, win_off + pe)
+                    if len(raw_spans) >= 40:
+                        break
+            continue
         for pk in pkeys:
-            for m in pats[pk].finditer(haystack):
+            for m in pats[pk].finditer(prose):
                 _add(smell, m.start(), m.end())
                 if len(raw_spans) >= 40:
                     break
@@ -3406,7 +3617,7 @@ def format_smell_remedy(smells: list[str], lang: str, overcorrection_kind: str =
         if "academic_fabricated_stat" in smell_set:
             acad_hints.append("删掉输入里未给出的统计量、p值、图表编号或引用" if lang == "zh" else "remove every statistic, p-value, ref, or citation absent from the prompt")
         if "academic_punct_clutter" in smell_set:
-            acad_hints.append("清除长破折号、堆叠分号/冒号与闲聊式括号旁白" if lang == "zh" else "remove em-dashes, stacked semicolons/colons, reveal colons, and chatty parenthetical asides")
+            acad_hints.append("清除长破折号、一切括号补充与堆叠分号/冒号，把补充内容直接融进正文句子" if lang == "zh" else "remove em-dashes, all parenthetical supplements/asides, reveal colons, and stacked semicolons/colons by folding explanations into prose")
         if "academic_self_sabotage" in smell_set:
             acad_hints.append("删掉自残式防御局限声明与空洞展望尾句" if lang == "zh" else "drop defensive limitation disclaimers and hollow future-work tails")
         if {"struct_copula_puffery", "struct_participial_tail", "struct_nominalization_chain", "gpt_neg_contrast"} & smell_set:
@@ -3417,11 +3628,11 @@ def format_smell_remedy(smells: list[str], lang: str, overcorrection_kind: str =
             acad_hints.append("正文结束即停，不附追问揽活" if lang == "zh" else "stop on the final prose sentence with zero closing offers")
         if lang == "zh":
             joined = "、".join(descriptions)
-            extra = f"（重点：{'；'.join(acad_hints)}）" if acad_hints else ""
-            return f"[学术语域纠偏] 上一轮学术文本出现（{joined}）。请回到克制连贯的顶刊论文写作：去掉长破折号、堆叠分号/冒号、闲聊插入语、空心营销拖尾与自残防御腔，原样保留全部 LaTeX 命令与数值，不编造未给出的统计量{extra}。"
+            extra = f"；重点：{'；'.join(acad_hints)}" if acad_hints else ""
+            return f"[学术语域纠偏] 上一轮学术文本出现{joined}。请回到克制连贯的顶刊论文写作，去掉长破折号、一切括号补充和插话、堆叠分号或冒号、空心营销拖尾与自残防御腔，原样保留全部 LaTeX 命令与数值，不编造未给出的统计量{extra}。"
         joined = ", ".join(descriptions)
-        extra = f" (Focus: {'; '.join(acad_hints)}.)" if acad_hints else ""
-        return f"[Academic Register Fix] Prior draft hit ({joined}). Return to clean, publication-grade prose: skip em-dashes, stacked semicolons/colons, chatty parenthetical asides, promotional puffery, or defensive self-sabotage; keep every LaTeX command and number verbatim.{extra}"
+        extra = f" Focus: {', '.join(acad_hints)}." if acad_hints else ""
+        return f"[Academic Register Fix] Prior draft hit {joined}. Return to clean, publication-grade prose by skipping em-dashes, all parenthetical supplements or asides, stacked semicolons or colons, promotional puffery, and defensive self-sabotage while keeping every LaTeX command and number verbatim.{extra}"
     hints = []
     if "wall_of_text" in smell_set:
         hints.append("2–4 个自然连贯段落" if lang == "zh" else "break into 2-4 cohesive paragraphs")

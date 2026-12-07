@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "unarmored",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "description": "3-layer cache-stable dual-register calibration (Universal Core + strictly isolated calm peer chat & Academic Prose with live anti-fabrication guard), 36-signal detector, and zero-daemon polish CLI.",
   "license": "Apache-2.0",
   "extensions": {

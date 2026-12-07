@@ -728,7 +728,7 @@ class TestHookEngine(unittest.TestCase):
         text = agents_md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# My project rules"))
         self.assertEqual(text.count(manage.DSH_BLOCK_BEGIN), 1)
-        self.assertIn("Register calibration (Unarmored v0.9.3)", text)
+        self.assertIn("Register calibration: Unarmored v0.9.4", text)
         self.assertEqual(manage.main(["uninstall", "--agent", "dsh", "--target", str(ws)]), 0)
         self.assertEqual(agents_md.read_text(encoding="utf-8"), "# My project rules\n- keep it simple\n")
         self.assertFalse((ws / ".dsh" / "skills" / "unarmored").exists())
@@ -1156,7 +1156,18 @@ class TestHookEngine(unittest.TestCase):
             "ab" + " " * 5000 + "x",
             "//" + " " * 5000 + "x",
             "**" * 1500 + " " * 1500 + "x",
+            "see also " + ";, " * 5000 + "!",
+            "see also; cf.; e.g., " * 1000 + "!",
         )
+        # Explicit Round-2 ReDoS regression on acad_safe_paren_cite_residual (must stay < 50 ms on 90 KB)
+        for label, payload in (
+            ("cite_residual_sep", "see also " + ";, " * 10_000 + "!"),
+            ("cite_residual_kw", "see also; cf.; e.g., " * 2000 + "!"),
+        ):
+            t0 = time.perf_counter()
+            unarmored_hook._get_compiled_patterns()["acad_safe_paren_cite_residual"].match(payload)
+            dt_ms = (time.perf_counter() - t0) * 1000.0
+            self.assertLess(dt_ms, 50.0, f"ReDoS regression in {label}: {dt_ms:.1f}ms")
         all_pats = {**unarmored_hook._get_compiled_patterns(), **unarmored_hook._get_stance_patterns()}
         for name, pat in all_pats.items():
             for sample in adversarials:
@@ -1590,7 +1601,7 @@ class TestHookEngine(unittest.TestCase):
             unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "brk-1", "turn_id": "t2", "model": "gpt-5", "transcript_path": str(tr), "prompt": "那缓存策略怎么看？"}, cfg_sharp)
         )
         self.assertIn("[语域回拉]", out2)
-        self.assertIn("语态档位·自然同事（peer）", out2)
+        self.assertIn("语态档位·自然同事 peer", out2)
         st2 = unarmored_hook.load_session_state("claude", "brk-1")
         self.assertEqual(st2["soft_tone_override"]["tone"], "peer")
         self.assertEqual(st2["soft_tone_override"]["remaining_turns"], 2)
@@ -1604,7 +1615,7 @@ class TestHookEngine(unittest.TestCase):
             unarmored_hook.process_event({"hook_event_name": "UserPromptSubmit", "session_id": "brk-1", "turn_id": "t4", "model": "gpt-5", "transcript_path": str(tr), "prompt": "再看日志"}, cfg_sharp)
         )
         self.assertIsNone(unarmored_hook.load_session_state("claude", "brk-1")["soft_tone_override"])
-        self.assertIn("语态档位·直球（sharp）", out4, "restoration turn must re-anchor original sharp tone")
+        self.assertIn("语态档位·直球 sharp", out4, "restoration turn must re-anchor original sharp tone")
 
         # 4. False-positive guards from red-team audit: single whilst/whereby, refactoring "垃圾代码", grounded dumpster-fire critique,
         #    3 reasonable 'If the' clauses out of 8 diverse sentences, crisp epoll explanation, and Chinese book titles/numbered preamble
@@ -1872,7 +1883,7 @@ class TestHookEngine(unittest.TestCase):
         ):
             self.assertEqual(unarmored_hook.classify_intent(acad_prompt), "ACADEMIC_PROSE", acad_prompt)
 
-        # [P1-2] Escaped currency \$100 must NOT swallow subsequent prose into fake math; calibrated v0.9.3 clutter catches stacked semicolons/---/editorial parens while sparing legitimate citations, stats, cross-refs, and concise (e.g., ...)
+        # [P1-2] Escaped currency \$100 must NOT swallow subsequent prose into fake math; v0.9.4 strict parenthetical-supplement ban catches ALL >=1 non-citation/non-acronym/non-math/non-strict-CI parens while sparing math, acronyms, citations, and strict 95% CI / p-value tuples
         self.assertIn(
             "academic_punct_clutter",
             unarmored_hook.analyze_response_smells(r"Training cost is \$100---and evaluation costs \$200.", mode="ACADEMIC_PROSE")["smells"],
@@ -1882,16 +1893,13 @@ class TestHookEngine(unittest.TestCase):
             "We minimize\n$$\nf(x; \\theta) = \\theta_1 x + \\theta_2\n$$\nover all folds.",
             r"We minimize \[ f(x; \theta) = \theta_1 x \;+\; \theta_2 \] over all folds.",
             "\\begin{equation}\nf(x; \\theta) = 0\n\\end{equation}",
-            "All models are trained for 100 epochs (seed = 42) on nine subjects.",
-            "Results are averaged over five runs (seeds 0--4) on BCI-IV-2a.",
-            "Participants completed the protocol (withdrawal rate 2.1%) cleanly.",
-            "Accuracy improves (see Table 1 (row 3) for full details).",
-            "We follow standard setup (e.g., Eq. (1) in Section 2).",
-            "方法在九名被试上均取得提升（详见表 1 中的消融实验结果）。",
+            "We introduce Hierarchical Attention Block Pruning (HABP) and evaluate it across five runs on BCI-IV-2a.",
+            "Electroencephalography (EEG) decoding improves across nine subjects in Table~\\ref{tab:main}.",
             "Previous studies (Liu and Duyn, 2013; Karahanoglu and Van De Ville, 2015; Fröber et al., 2019) report similar findings.",
-            "Sensitivity reached 84·1% (95% CI 82·5–85·7; p=0·043; appendix p 31) in Figure 2—figure supplement 2.",
+            "Sensitivity reached 84·1% (95% CI 82·5–85·7; p=0·043) in Figure 2—figure supplement 2.",
             "Background: Deep learning aids triage. Methods: We trained on 49,366 admissions. Findings: AUC was 0·914. Interpretation: Models generalize.",
             "Code is available at: https://example.org/repo and uses AAV-Syn-Chronos:GFP tagging.",
+            "脑电信号（Electroencephalogram，EEG）在九名被试上准确率提升，详见表 1 中的消融实验结果。",
         ):
             rep = unarmored_hook.analyze_response_smells(safe_acad, mode="ACADEMIC_PROSE")
             self.assertNotIn("academic_punct_clutter", rep["smells"], f"False positive: {safe_acad!r} -> {rep['smells']}")
@@ -1903,6 +1911,25 @@ class TestHookEngine(unittest.TestCase):
             "We introduce tangent alignment: a crucial milestone in cross-subject EEG decoding.",
             "First we whiten features; second we align tangents; third we project covariances; fourth we average logits.",
             "方法在跨被试场景下有效（换言之其泛化能力得到根本改善）。",
+            # v0.9.4 strict parenthetical-supplement ban: >=1 prose/example/param/comparison/ref aside caught immediately
+            "All models are trained for 100 epochs (seed = 42) on nine subjects.",
+            "Results are averaged over five runs (seeds 0--4) on BCI-IV-2a.",
+            "Participants completed the protocol (withdrawal rate 2.1%) cleanly.",
+            "Accuracy improves (see Table 1 (row 3) for full details).",
+            "We follow standard setup (e.g., Eq. (1) in Section 2).",
+            "Latency drops sharply (from 14.8 ms to 9.1 ms) on RTX 3090.",
+            "HABP reaches 74.8% accuracy (a +2.4% gain over Wanda) on ImageNet.",
+            "Our backbone improves mIoU (47.4 vs. 46.0) in Table~\\ref{tab:ablation}.",
+            "Results are summarized in the ablation study (Table~\\ref{tab:ablation}).",
+            "We evaluate on three benchmarks (GSM8K, MATH, MBPP) across runs.",
+            "Sensitivity reached 84·1% (95% CI 82·5–85·7; p=0·043; appendix p 31).",
+            "Records were collected (May 2020) across five hospitals.",
+            "Latency is measured on edge hardware (Orin) under FP16.",
+            "方法在九名被试上均取得提升（详见表 1 中的消融实验结果）。",
+            "在 BCI-IV-2a（9 名被试）和 OpenBMI（54 名被试）上开展验证。",
+            "移除对齐分支后跨被试准确率明显下滑（降至 61.9%）。",
+            "该方法抑制了多种干扰（例如肌电伪迹和电极阻抗漂移）。",
+            "消融实验表明该策略有效（效果最好）。",
         ):
             self.assertIn(
                 "academic_punct_clutter",
@@ -2212,7 +2239,7 @@ class TestHookEngine(unittest.TestCase):
 
         safe_colon_ac = (
             r"Code is available at: https://example.org/repo using qwen3:14b with a 1:3 train-test ratio. "
-            r"Table 1: Accuracy on BCI-IV-2a reaches 64.8% (e.g., across nine subjects) in Section~\ref{sec:method} under $f: X \to Y$. "
+            r"Table 1: Accuracy on BCI-IV-2a reaches 64.8% across nine subjects in Section~\ref{sec:method} under $f: X \to Y$. "
             r"Reviewer 2: Thank you for the question."
         )
         rep_safe = unarmored_hook.analyze_response_smells(safe_colon_ac, mode="ACADEMIC_PROSE")
@@ -2559,8 +2586,8 @@ class TestHookEngine(unittest.TestCase):
         cite_surnames = "Prior studies (Will et al., 2020; Can et al., 2021; May et al., 2019; Van De Ville, 2015) report consistent findings."
         self.assertNotIn("academic_punct_clutter", unarmored_hook.analyze_response_smells(cite_surnames, mode="ACADEMIC_PROSE")["smells"])
 
-        # (c) Raw-paragraph trailing colon check: 'Third: (n = 35)' must NOT be exempted as equation-intro trailing colon
-        raw_colon_trap = "First: alpha. Second: beta. Third: (n = 35)"
+        # (c) Raw-paragraph trailing colon check: 'Third: (p < 0.05)' must NOT be exempted as equation-intro trailing colon
+        raw_colon_trap = "First: alpha. Second: beta. Third: (p < 0.05)"
         self.assertIn("academic_punct_clutter", unarmored_hook.analyze_response_smells(raw_colon_trap, mode="ACADEMIC_PROSE")["smells"])
         eq_colon_ok = "First: alpha. Second: beta. The loss is defined as follows:"
         self.assertNotIn("academic_punct_clutter", unarmored_hook.analyze_response_smells(eq_colon_ok, mode="ACADEMIC_PROSE")["smells"])
@@ -2613,6 +2640,7 @@ class TestHookEngine(unittest.TestCase):
             "结果（提升 3.6%，换言之其效果稳定超越所有对比基线；甲；乙；丙；丁；戊）保持一致。",
             "Results (first: a; second: b; third: c; fourth: d; using alpha band features) hold.",
             "Results " + " ".join(f"(this is a verbose chatty aside number {k} (v{k}) with extra words)" for k in range(1, 6)) + ".",
+            "Results (" + ("long non-editorial prose supplement " * 25) + "end) hold.",
             "First: alpha.\r\nSecond: beta.\r\nThird: gamma.",
             "First: alpha. Second: beta. Third: $n = 35$",
         ):
@@ -2637,6 +2665,151 @@ class TestHookEngine(unittest.TestCase):
             "Explain how LaTeX \\ref works",
         ):
             self.assertNotEqual(unarmored_hook.classify_intent(non_acad_p), "ACADEMIC_PROSE", non_acad_p)
+
+    def test_v094_redteam_strict_paren_smuggling_cites_math_spans_and_remedy_hygiene(self) -> None:
+        # 1. P0-1: term_abbr trailing-acronym clause smuggling MUST be blocked
+        for smuggled in (
+            "Accuracy improves across sessions (see Table 1 for full results across 9 subjects, EEG).",
+            "We evaluated all recordings (excluding noisy trials from session 2, S04).",
+            "The score rises consistently (higher is better on this benchmark, AUC).",
+            "Performance drops slightly (from 74 to 82 across 9 subjects, L2).",
+            "This holds across folds (with learning rate 1e-4 and batch size 32, AdamW).",
+            "模型性能提升（see Table 1 for details on 9 subjects，EEG）。",
+            # P0-2: single-newline wrapped parens (\n, \r\n, \r) and mixed halfwidth/fullwidth parens
+            "The decoder improves accuracy\n(for example, reducing variance across sessions\nand stabilizing convergence).",
+            "The decoder improves accuracy\r\n(for example, reducing variance across sessions\r\nand stabilizing convergence).",
+            "该模型表现稳定(例如在 9 名被试上提升了 2.4%）。",
+            "该模型表现稳定（例如在 9 名被试上提升了 2.4%)。",
+            # P0-3: LaTeX text styling cmds, colon hyperparams/labels, and unescaped dollar currency pairs
+            r"Accuracy improves (\emph{for example, on subject S04}).",
+            r"Accuracy improves (\textit{see Appendix A for full tables}).",
+            r"Accuracy improves (\textbf{excluding failed runs}).",
+            "Models train for 100 epochs (seed:42) on nine subjects.",
+            "Models converge quickly (epochs:100) across folds.",
+            "Training is stable (lr:0.001) on BCI-IV-2a.",
+            "Results improve (Table 1:) across folds.",
+            "The hardware cost $50 (excluding taxes and shipping) versus $60 for the module.",
+            # P2-2: fake citations & CamelCase+digit non-acronyms
+            "Accuracy improves (See Results, 2020) across benchmarks.",
+            "Metrics appear in (Table1), (SeeFig1), and (NoData2024).",
+            # Round-2 P0-R2-2: participle/preposition/subsequence term_abbr smuggling
+            "Accuracy improves (estimated during resting state, EEG).",
+            "Weights converge (before fine-tuning, BF16).",
+            "Scores rise (averaged across sites, AUC).",
+            "Latent vectors align (compared against baselines, PCA).",
+            "Signal variance drops (mostly due to artifact removal, EEG).",
+            "The matrix stabilizes (during early warmup, AdamW).",
+            "Loss decreases (until convergence is reached, L2).",
+            "Performance holds (except on subject four, S04).",
+            "Metrics match (computed over sliding windows, SNR).",
+            # Round-2 P1-R2-3: prose-carrying LaTeX cmds, $50...(aside)...$N=9$, multi-item & compound fake citations
+            r"Accuracy improves (\footnote{for example, across nine subjects}).",
+            r"Accuracy improves (\caption{full ablation table on BCI}).",
+            r"Accuracy improves (\section{Extra Details}).",
+            "The hardware cost $50 (excluding taxes and shipping) with $N=9$ subjects.",
+            "Prior work (Table, 2020; Results, 2021) agrees.",
+            "Prior work (Spring and Summer, 2020) agrees.",
+            "Prior work (See Dataset, 2020) agrees.",
+            "Prior work (Smith, 2020; Model, 2021) agrees.",
+            # Round-3 P1-R3-2: prefix strip before comma split & et al. noun rejection
+            "Data were collected (e.g., March, 2020) across sites.",
+            "Performance drops (e.g., Table, 2020) across subjects.",
+            "Performance drops (e.g., Results, 2020) across subjects.",
+            "Details appear (e.g., Appendix, 2020) in the supplement.",
+            "We compare splits (e.g., Dataset, 2020) across sites.",
+            "Performance drops (Results et al., 2020) across subjects.",
+        ):
+            r = unarmored_hook.analyze_response_smells(smuggled, mode="ACADEMIC_PROSE")
+            self.assertIn("academic_punct_clutter", r["smells"], smuggled)
+
+        # 2. P1-1 & P1-3 & P2-2 & Round-2: legitimate citations, multi-cites, CI tuples, math envs, bilingual glosses, URLs, and paired sub-labels PASS
+        for legit in (
+            r"Prior work agrees (\cite{a}; \cite{b}).",
+            r"Prior work agrees (\cite{a}, \cite{b}).",
+            r"Prior work agrees (e.g., \cite{a}).",
+            r"Prior work agrees (see \cite{a,b}).",
+            r"Prior work agrees ( see \cite{a}).",
+            r"Prior work agrees (e.g., \cite{a}; cf. \cite{b}).",
+            r"The parameters ($\alpha = 0.05$, $\beta = 0.1$) remain fixed.",
+            r"Surrogate math $😀$ precedes citations (\cite{a}; \cite{b}) and ($\alpha = 0.05$, $\beta = 0.1$).",
+            "Code lives at https://example.com:8080/repo(v2) with clean results.",
+            r"Sampling rate is 250 \si{Hz} across channels.",
+            "Embeddings follow earlier methods (van der Maaten & Hinton, 2008; van den Oord et al., 2018).",
+            "Recent benchmarks (dos Santos et al., 2020; ter Haar et al., 2020; al-Mansoor et al., 2021) agree.",
+            "Multiple authors (J. Smith, 2020; A. B. Chen et al., 2021; Kingma, Salimans, & Welling, 2015) report gains.",
+            "Prior studies (Smith et al., 2020, 2021; Smith et al., 2020a, 2020b; see also Smith et al., 2020) concur.",
+            "Prior work (e.g., Smith, 2020; e.g., Smith et al., 2020) concurs.",
+            "European cohorts (Šimůnek et al., 2020; Černý et al., 2021) show stable patterns.",
+            "Wrapped citation (Smith et al.,\n2020) remains valid across lines.",
+            "该现象在跨被试迁移中已有报道（Smith et al., 2020）。",
+            "早期工作（2019）已经指出该问题。",
+            "前人研究验证了该假设（张三等，2021）。",
+            "Sensitivity reached 84.1% (95% CI, 82.5–85.7; p = 0.043).",
+            "Sensitivity reached 84.1% (95% CI [82.5, 85.7], p = 0.043).",
+            "Sensitivity reached 84.1% (99% CI 81.2–87.0).",
+            "敏感度达 84.1%（95% CI，82.5–85.7；p = 0.043）。",
+            "Signal-to-noise ratio (signal-to-noise ratio, SNR) and embedding (t-distributed stochastic neighbor embedding, t-SNE) improve.",
+            "Sub-panels (a, b) and (A, B) display the ROC curve (Area Under the Receiver Operating Characteristic Curve, AUROC).",
+            "Single-word compound (Electroencephalogram, EEG) stays valid.",
+            r"We define \begin{cases} f(x, y) = 1 \\ g(x, y) = 0 \end{cases} as the loss.",
+            "We compute $\\alpha +\n\\beta(t, s)$ across channels.",
+        ):
+            r = unarmored_hook.analyze_response_smells(legit, mode="ACADEMIC_PROSE")
+            self.assertNotIn("academic_punct_clutter", r["smells"], f"False positive: {legit!r} -> {r['smells']}")
+
+        # 3. P1-2: dynamic format_smell_remedy in ACADEMIC_PROSE has ZERO pink-elephant self-triggers across all smells/combos
+        acad_smells = [
+            "academic_punct_clutter",
+            "academic_self_sabotage",
+            "academic_fabricated_stat",
+            "struct_participial_tail",
+            "struct_nominalization_chain",
+            "meta_opening",
+            "closing_offer",
+            "overcorrection_drift",
+        ]
+        for lang in ("zh", "en"):
+            for s in acad_smells:
+                rem = unarmored_hook.format_smell_remedy([s], lang, mode="ACADEMIC_PROSE")
+                self.assertEqual(unarmored_hook.analyze_response_smells(rem, mode="ACADEMIC_PROSE")["score"], 0, (lang, s, rem))
+            rem_multi = unarmored_hook.format_smell_remedy(
+                ["academic_punct_clutter", "academic_self_sabotage", "academic_fabricated_stat"],
+                lang,
+                mode="ACADEMIC_PROSE",
+            )
+            self.assertEqual(unarmored_hook.analyze_response_smells(rem_multi, mode="ACADEMIC_PROSE")["score"], 0, (lang, rem_multi))
+            if lang == "zh":
+                self.assertNotIn("; ", rem_multi)
+
+        # 4. P1-4: extract_smell_spans unified with _find_unmasked_paren_spans (long >1200/800, 2-level nesting, >320 blank paren, >24KB tail)
+        long_en = "The model improves (" + ("word " * 260) + "end) across folds."
+        rep_le = unarmored_hook.analyze_response_smells(long_en, mode="ACADEMIC_PROSE")
+        self.assertIn("academic_punct_clutter", rep_le["smells"])
+        spans_le = [s for s in unarmored_hook.extract_smell_spans(long_en, rep_le) if s["smell"] == "academic_punct_clutter"]
+        self.assertTrue(spans_le and spans_le[0]["snippet"].startswith("(word "), spans_le)
+
+        long_zh = "该模型显著提升（" + ("补充说明内容" * 150) + "）跨被试性能。"
+        rep_lz = unarmored_hook.analyze_response_smells(long_zh, mode="ACADEMIC_PROSE")
+        self.assertIn("academic_punct_clutter", rep_lz["smells"])
+        spans_lz = [s for s in unarmored_hook.extract_smell_spans(long_zh, rep_lz) if s["smell"] == "academic_punct_clutter"]
+        self.assertTrue(spans_lz and spans_lz[0]["snippet"].startswith("（补充说明"), spans_lz)
+
+        nested_2 = "We test (outer aside (middle (inner)) tail) here."
+        rep_n2 = unarmored_hook.analyze_response_smells(nested_2, mode="ACADEMIC_PROSE")
+        spans_n2 = [s for s in unarmored_hook.extract_smell_spans(nested_2, rep_n2) if s["smell"] == "academic_punct_clutter"]
+        self.assertTrue(any(s["snippet"] == "(outer aside (middle (inner)) tail)" for s in spans_n2), spans_n2)
+
+        blank_330 = "Text (" + (" " * 330) + ") and (aside here)."
+        rep_b3 = unarmored_hook.analyze_response_smells(blank_330, mode="ACADEMIC_PROSE")
+        spans_b3 = [s for s in unarmored_hook.extract_smell_spans(blank_330, rep_b3) if s["smell"] == "academic_punct_clutter"]
+        self.assertEqual([s["snippet"] for s in spans_b3], ["(aside here)"])
+
+        tail_24k = ("Clean academic sentence across folds. " * 700) + "Final result (aside at tail) holds."
+        self.assertGreater(len(tail_24k), 24_000)
+        rep_t24 = unarmored_hook.analyze_response_smells(tail_24k, mode="ACADEMIC_PROSE")
+        self.assertIn("academic_punct_clutter", rep_t24["smells"])
+        spans_t24 = [s for s in unarmored_hook.extract_smell_spans(tail_24k, rep_t24) if s["smell"] == "academic_punct_clutter"]
+        self.assertTrue(any(s["snippet"] == "(aside at tail)" for s in spans_t24), spans_t24)
 
 
 if __name__ == "__main__":

@@ -681,8 +681,75 @@ class TestPolishCliLocalWorkflow(unittest.TestCase):
         self.assertEqual(fp_surnames["punct_total"], 0, fp_surnames)
         fp_ed_dedup = M.analyze_structural_fingerprints("Accuracy rises (meaning the model generalizes reliably across folds).", lang="en", is_academic=True)
         self.assertEqual(fp_ed_dedup["paren_asides"], 1, fp_ed_dedup)
-        fp_raw_colon = M.analyze_structural_fingerprints("First: alpha. Second: beta. Third: (n = 35)", lang="en", is_academic=True)
+        fp_raw_colon = M.analyze_structural_fingerprints("First: alpha. Second: beta. Third: (p < 0.05)", lang="en", is_academic=True)
         self.assertGreater(fp_raw_colon["punct_total"], 0, fp_raw_colon)
+        # v0.9.4 strict parenthetical-supplement ban in AST/Polish gate
+        for bad_paren_en in (
+            "Latency drops sharply (from 14.8 ms to 9.1 ms) on RTX 3090.",
+            "All models are trained for 100 epochs (seed = 42) on nine subjects.",
+            "We follow standard setup (e.g., Eq. (1) in Section 2).",
+            "Results are summarized in the ablation study (Table~\\ref{tab:ablation}).",
+            "Our backbone improves mIoU (47.4 vs. 46.0).",
+            "Results (" + ("long non-editorial prose supplement " * 25) + "end) hold.",
+        ):
+            fp_bp = M.analyze_structural_fingerprints(bad_paren_en, lang="en", is_academic=True)
+            self.assertEqual(fp_bp["paren_asides"], 1, (bad_paren_en[:60], fp_bp))
+            self.assertGreaterEqual(fp_bp["punct_total"], 1, (bad_paren_en[:60], fp_bp))
+        for bad_paren_zh in (
+            "在 BCI-IV-2a（9 名被试）上开展验证。",
+            "移除对齐分支后跨被试准确率明显下滑（降至 61.9%）。",
+            "方法在九名被试上均取得提升（详见表 1 中的消融实验结果）。",
+            "该方法抑制了多种干扰（例如肌电伪迹和电极阻抗漂移）。",
+            "模型性能提升（see Table 1 for details on 9 subjects，EEG）。",
+            "该模型表现稳定(例如在 9 名被试上提升了 2.4%）。",
+            "该模型表现稳定（例如在 9 名被试上提升了 2.4%)。",
+        ):
+            fp_bz = M.analyze_structural_fingerprints(bad_paren_zh, lang="zh", is_academic=True)
+            self.assertEqual(fp_bz["paren_asides"], 1, (bad_paren_zh, fp_bz))
+            self.assertGreaterEqual(fp_bz["punct_total"], 1, (bad_paren_zh, fp_bz))
+        # Red-Team v0.9.4 P0-1/P0-2/P0-3/P1-1/P1-3/P2-2 AST parity assertions
+        for bad_rt_en in (
+            "Accuracy improves across sessions (see Table 1 for full results across 9 subjects, EEG).",
+            "The score rises consistently (higher is better on this benchmark, AUC).",
+            "The decoder improves accuracy\n(for example, reducing variance across sessions\nand stabilizing convergence).",
+            r"Accuracy improves (\emph{for example, on subject S04}).",
+            "Models train for 100 epochs (seed:42) on nine subjects.",
+            "Results improve (Table 1:) across folds.",
+            "The hardware cost $50 (excluding taxes and shipping) versus $60 for the module.",
+            "The hardware cost $50 (excluding taxes and shipping) with $N=9$ subjects.",
+            "Accuracy improves (See Results, 2020) across benchmarks.",
+            "Metrics appear in (Table1).",
+            # Round-2 AST parity regressions
+            "Accuracy improves (estimated during resting state, EEG).",
+            "Weights converge (before fine-tuning, BF16).",
+            r"Accuracy improves (\footnote{for example, across nine subjects}).",
+            r"Accuracy improves (\caption{full ablation table on BCI}).",
+            "Prior work (Table, 2020; Results, 2021) agrees.",
+            "Prior work (Spring and Summer, 2020) agrees.",
+            "Prior work (See Dataset, 2020) agrees.",
+            "Data were collected (e.g., March, 2020) across sites.",
+            "Performance drops (e.g., Table, 2020) across subjects.",
+            "Performance drops (Results et al., 2020) across subjects.",
+        ):
+            fp_rt = M.analyze_structural_fingerprints(bad_rt_en, lang="en", is_academic=True)
+            self.assertGreaterEqual(fp_rt["punct_total"], 1, (bad_rt_en[:70], fp_rt))
+        for legit_rt in (
+            (r"Prior work agrees (\cite{a}; \cite{b}) and (e.g., \cite{a}) with ($\alpha = 0.05$, $\beta = 0.1$).", "en"),
+            (r"Prior work agrees ( see \cite{a}) and (e.g., \cite{a}; cf. \cite{b}).", "en"),
+            (r"Surrogate math $😀$ precedes (\cite{a}; \cite{b}) and ($\alpha = 0.05$, $\beta = 0.1$).", "en"),
+            ("Code lives at https://example.com:8080/repo(v2) with clean results.", "en"),
+            (r"Sampling rate is 250 \si{Hz} across channels.", "en"),
+            ("Embeddings follow (van der Maaten & Hinton, 2008; van den Oord et al., 2018; dos Santos et al., 2020; al-Mansoor et al., 2021).", "en"),
+            ("Prior work (J. Smith, 2020; Kingma, Salimans, & Welling, 2015; Šimůnek et al., 2020; Smith et al., 2020, 2021) agrees.", "en"),
+            ("Prior work (e.g., Smith, 2020; e.g., Smith et al., 2020) agrees.", "en"),
+            ("Sensitivity reached 84.1% (95% CI, 82.5–85.7; p = 0.043) and 84.1% (95% CI [82.5, 85.7], p = 0.043) and (99% CI 81.2–87.0).", "en"),
+            ("Sub-panels (a, b) and (A, B) report (signal-to-noise ratio, SNR) and (t-distributed stochastic neighbor embedding, t-SNE).", "en"),
+            ("Single-word compound (Electroencephalogram, EEG) stays valid.", "en"),
+            (r"We define \begin{cases} f(x, y) = 1 \\ g(x, y) = 0 \end{cases} as the loss.", "en"),
+            ("该现象已有报道（Smith et al., 2020），早期工作（2019）及前人（张三等，2021）与（95% CI，82.5–85.7；p = 0.043）一致。", "zh"),
+        ):
+            fp_ok = M.analyze_structural_fingerprints(legit_rt[0], lang=legit_rt[1], is_academic=True)
+            self.assertEqual(fp_ok["punct_total"], 0, (legit_rt[0][:70], fp_ok))
         fp_mixed_zh = M.analyze_structural_fingerprints("我们在ImageNet上测试了ResNet. 该模型准确率提升了3.6%. 结果如表1所示。", lang="zh", is_academic=True)
         self.assertEqual(fp_mixed_zh["n_sents"], 3, fp_mixed_zh)
 

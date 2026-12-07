@@ -134,6 +134,37 @@ class TestBuildRelease(unittest.TestCase):
             build_release.export_source_tree(copy_root, dest)
             self.assertNotIn(b"\r\n", (dest / "eval/prompts.jsonl").read_bytes())
 
+    def test_public_storefront_files_contain_zero_cjk_or_fullwidth_chars(self) -> None:
+        import re
+
+        cjk_re = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]")
+        exported_paths = set(build_release.PACKAGE_PATHS) | set(build_release.SOURCE_TREE_EXTRA_PATHS)
+        storefront_files = [
+            "README.md",
+            "CHANGELOG.md",
+            "plugin.json",
+            ".claude-plugin/plugin.json",
+            ".codex-plugin/plugin.json",
+            ".agents/plugins/marketplace.json",
+            "rules/AGENTS.md",
+            "adapters/dsh/AGENTS.block.en.md",
+            "skills/unarmored/SKILL.md",
+            "skills/unarmored-polish/SKILL.md",
+            "skills/unarmored/references/anti-slop-patterns.md",
+            "skills/unarmored/references/model-profiles.md",
+            *[str(p.relative_to(REPO_ROOT)).replace("\\", "/") for p in sorted((REPO_ROOT / "assets").glob("*.svg"))],
+            *[str(p.relative_to(REPO_ROOT)).replace("\\", "/") for p in sorted((REPO_ROOT / ".github" / "workflows").glob("*.yml"))],
+        ]
+        for rel in storefront_files:
+            self.assertIn(rel, exported_paths, f"Storefront file {rel} must be part of exported public tree")
+            txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            hits = cjk_re.findall(txt)
+            self.assertEqual(hits, [], f"Public storefront file {rel} contains CJK/fullwidth chars: {''.join(hits[:20])!r}")
+        # Also verify optional local-only README_en.md when present without breaking exported CI runs
+        opt_en = REPO_ROOT / "README_en.md"
+        if opt_en.is_file():
+            self.assertEqual(cjk_re.findall(opt_en.read_text(encoding="utf-8")), [], "README_en.md contains CJK/fullwidth chars")
+
     @unittest.skipUnless(os.name == "nt" and ALLOW_REPARSE_FIXTURES, "opt-in: set UNARMORED_ALLOW_REPARSE_TESTS=1")
     def test_rejects_windows_junction_inside_package_tree(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
