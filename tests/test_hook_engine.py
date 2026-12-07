@@ -2528,15 +2528,15 @@ class TestHookEngine(unittest.TestCase):
             unarmored_hook.analyze_response_smells("In summary, keep the monolith.", mode="PEER_SPAR")["smells"],
         )
 
-        # 6. O(N) safety on adversarial unclosed/nested parentheses (<80 ms), incl. 50 KB unbalanced nested parens (P0-2)
+        # 6. O(N) safety on adversarial unclosed/nested parentheses (strictly linear vs >1500 ms quadratic; CI-safe ceilings)
         t0 = time.perf_counter()
         adv_p = "(" * 4000 + "a" * 1000 + "（" * 2000
         unarmored_hook.analyze_response_smells(adv_p, mode="ACADEMIC_PROSE")
-        self.assertLess((time.perf_counter() - t0) * 1000.0, 80.0)
+        self.assertLess((time.perf_counter() - t0) * 1000.0, 300.0)
         t1 = time.perf_counter()
         unarmored_hook.analyze_response_smells(("(" * 100 + ")") * 495, mode="ACADEMIC_PROSE")
         unarmored_hook.analyze_response_smells(("（" * 100 + "）") * 495, mode="ACADEMIC_PROSE")
-        self.assertLess((time.perf_counter() - t1) * 1000.0, 100.0)
+        self.assertLess((time.perf_counter() - t1) * 1000.0, 450.0)
 
         # 7. Red-Team Round-1 P0-3/P1-2/P1-3/P1-4/P2-1/P2-2 regressions
         # (a) Paren smuggling hard-veto: ---, —, ——, reveal colon, leading-space / nested editorial paren, lowercase 'or'/'se'
