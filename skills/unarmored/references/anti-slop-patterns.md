@@ -1,4 +1,4 @@
-# Two-Stream Universal & Dual-Register Anti-Slop Engine (v0.9.4)
+# Two-Stream Universal & Dual-Register Anti-Slop Engine (v0.9.7)
 
 ## 1. Orthogonal Stream Splitting & Bilingual Structure Analysis
 Every assistant turn is split in linear `O(N)` time into:
@@ -6,7 +6,7 @@ Every assistant turn is split in linear `O(N)` time into:
 2. **`code_stream`**: Tracks fenced code blocks separately from file-edit tool payloads (`write_file`, `edit_file`, `apply_patch`), letting `Stop` gates block lazy tool-edit payloads unconditionally while exempting illustrative code snippets in explanation/review turns.
 3. **Bilingual Structure (`stance_profile`)**: Zero-dependency `split_sentences()` (protecting decimals, versions, file paths, domains, and English abbreviations like `e.g.`/`Fig.`/`et al.`) computes `opener_diversity`, `max_opener_repeat`, and 3-turn sliding `recent_openings` in <1 ms.
 
-## 2. Detector Categories (36 Signals, Universal Core + Isolated Registers)
+## 2. Detector Categories (37 Signals, Universal Core + Isolated Registers)
 All regex patterns stay strictly bounded `O(N)` in background detectors and are never fed into model prompts:
 - **Universal Core (Active Across Both Chat & `ACADEMIC_PROSE`)**:
   - **`meta_opening`** (weight 1): catches conversational and academic throat-clearing lead-ins (`Sure, here is the polished paragraph:`, `Here is the polished paragraph:`, and Chinese equivalents).
@@ -22,6 +22,7 @@ All regex patterns stay strictly bounded `O(N)` in background detectors and are 
   - **`repetitive_openers`** (weight 1, exempt on code/debug): repeated sentence/paragraph openings (`opener_diversity < 0.65` or `max_opener_repeat >= 3`).
   - **`cn_idiom_bureaucratese`** (weight 2 -> `cn_flagship`): stacked Chinese 4-character bureaucratic idioms and grand policy wrap-ups.
   - **`chat_written_connectives`** (weight 1 -> `cn_flagship`, strictly chat-only and exempted in `ACADEMIC_PROSE`): stiff written-essay connectives and correlative boilerplate in short conversational replies.
+  - **`therapy_counselor`** (weight 2, strictly chat-only and exempted in `ACADEMIC_PROSE`): restrained AI counselor scripts—effort restatement, emotion labeling, paired-quote cognitive-reframing aphorisms, and binary vent-or-solve mic-pass closers.
   - **3-Turn `cross_turn_repeat`** (weight 2): sliding 3-turn `recent_openings` window catching both exact opening repeats and A-B-A template collapses.
   - **`overcorrection_drift`** (weight 2): catches archaic/stilted drift (exempt on code/debug/academic) OR unsubstantiated abusive snark lacking concrete code/numeric/causal grounding. Triggers `[Overcorrection Brake]` and temporarily steps chat tone down 1 tier (`sharp -> peer -> calm`) for 2 turns (never mutating tone inside `ACADEMIC_PROSE`).
 - **Consultant Hedging, Formatting & Code Completeness**:

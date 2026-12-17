@@ -728,7 +728,7 @@ class TestHookEngine(unittest.TestCase):
         text = agents_md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# My project rules"))
         self.assertEqual(text.count(manage.DSH_BLOCK_BEGIN), 1)
-        self.assertIn("Register calibration: Unarmored v0.9.4", text)
+        self.assertIn("Register calibration: Unarmored v0.9.7", text)
         self.assertEqual(manage.main(["uninstall", "--agent", "dsh", "--target", str(ws)]), 0)
         self.assertEqual(agents_md.read_text(encoding="utf-8"), "# My project rules\n- keep it simple\n")
         self.assertFalse((ws / ".dsh" / "skills" / "unarmored").exists())
@@ -2810,6 +2810,119 @@ class TestHookEngine(unittest.TestCase):
         self.assertIn("academic_punct_clutter", rep_t24["smells"])
         spans_t24 = [s for s in unarmored_hook.extract_smell_spans(tail_24k, rep_t24) if s["smell"] == "academic_punct_clutter"]
         self.assertTrue(any(s["snippet"] == "(aside at tail)" for s in spans_t24), spans_t24)
+
+    def test_v095_therapy_counselor_detection_spans_remedy_and_academic_isolation(self) -> None:
+        # 1. Restrained modern AI counselor / therapist replies MUST be caught in chat modes
+        therapist_samples = (
+            "改了五版又被整篇打回来，真的会让人泄气。费了那么多劲，最后还是没过，很容易就从「这稿怎么还不行」想到「是不是我不行」。但导师对这版稿子的判断，不能拿来给你自己下结论。\n\n先不用逼自己马上开第六版。今天要是只想吐槽，那就先吐槽，不用急着复盘。",
+            "一遍遍琢磨该怎么改，到了第五版，又被整篇打回来。花了这么多心力，听完反馈连自己的判断都开始怀疑，那种委屈和泄气，我能理解。\n\n你愿意的话，可以说说导师这次是怎么讲的。只想吐槽几句也行，我听着。",
+            "That sounds exhausting. Remember this revision doesn't define your worth, and if you just want to vent tonight I'm here to listen.",
+        )
+        for sample in therapist_samples:
+            rep = unarmored_hook.analyze_response_smells(sample, mode="EMPATHY_VENT")
+            self.assertIn("therapy_counselor", rep["smells"], sample[:60])
+            self.assertGreaterEqual(rep["score"], 2)
+            spans = [s for s in unarmored_hook.extract_smell_spans(sample, rep) if s["smell"] == "therapy_counselor"]
+            self.assertTrue(len(spans) >= 1, spans)
+
+        # 2. Strictly exempt in ACADEMIC_PROSE (never leaks into manuscript register)
+        acad_with_quote = "The study shows this does not represent your baseline; results hold across folds."
+        self.assertNotIn("therapy_counselor", unarmored_hook.analyze_response_smells(acad_with_quote, mode="ACADEMIC_PROSE")["smells"])
+        self.assertNotIn("therapy_counselor", unarmored_hook.analyze_response_smells(therapist_samples[0], mode="ACADEMIC_PROSE")["smells"])
+
+        # 3. Genuine human friend / colleague replies MUST NOT false-trigger
+        for human in (
+            "五版还全否？前面四版他自己不也一路看过来的吗，这次到底是推翻大方向了，还是又挑一堆细节毛病？",
+            "十人以内直接写单体，别折腾微服务。先把模块边界划干净，真等热点表打满连接池再单拆。",
+            "Five revisions rejected straight? Did they flip the whole thesis direction or just nitpick details again?",
+        ):
+            rep_h = unarmored_hook.analyze_response_smells(human, mode="EMPATHY_VENT")
+            self.assertNotIn("therapy_counselor", rep_h["smells"], human)
+            self.assertEqual(rep_h["score"], 0, (human, rep_h["smells"]))
+
+        # 4. Dynamic remedy for therapy_counselor has ZERO pink-elephant self-triggers in both ZH & EN
+        for lang in ("zh", "en"):
+            rem = unarmored_hook.format_smell_remedy(["therapy_counselor"], lang, mode="EMPATHY_VENT")
+            self.assertTrue(rem)
+            self.assertEqual(unarmored_hook.analyze_response_smells(rem, mode="PEER_SPAR")["score"], 0, (lang, rem))
+            self.assertEqual(unarmored_hook.analyze_response_smells(rem, mode="EMPATHY_VENT")["score"], 0, (lang, rem))
+
+        # 5. Red-Team regressions: engineering/code negative controls, SURGICAL_EXEC/DEBUG_RECOVERY exemption, EN typo fix, >24KB tail spans
+        for eng_txt, eng_mode in (
+            ("订单超时后定时任务会把「待支付」变成「已取消」，同时释放库存锁。", "PEER_SPAR"),
+            ("注意区分概念：“并发”不等于“并行”，单核也能并发但不能并行。", "EXPLAIN_DEEP"),
+            ("别把「单测挂了」归咎于「环境错了」，先看日志。", "PEER_SPAR"),
+            ("线上「并发数高」不等于「吞吐能力强」，还得看锁竞争。", "EXPLAIN_DEEP"),
+            ("这个非阻断告警不用急着解决，先上线看一周监控数据再排期。", "PEER_SPAR"),
+            ("等你准备好，再把配置文件发我，我这边直接跑部署脚本。", "PEER_SPAR"),
+            ("先不用逼自己，今天要是只想吐槽就先吐槽，我已经改好了 main.py。", "SURGICAL_EXEC"),
+            ("我能理解，真的会让人泄气，Traceback (most recent call last):\nKeyError: 'cfg'", "DEBUG_RECOVERY"),
+            ("```python\nx = 1\n```\n```python\ny = 2\n```\n先不用逼自己，今天要是只想吐槽就先吐槽。", "PEER_SPAR"),
+        ):
+            r_eng = unarmored_hook.analyze_response_smells(eng_txt, mode=eng_mode)
+            self.assertNotIn("therapy_counselor", r_eng["smells"], (eng_mode, eng_txt, r_eng["smells"]))
+
+        r_en_typo = unarmored_hook.analyze_response_smells(
+            "This single setback does not define your worth as a researcher.", mode="EMPATHY_VENT"
+        )
+        self.assertIn("therapy_counselor", r_en_typo["smells"])
+
+        tail_tc = ("这是一段正常的日常技术讨论，直接把模块边界划清楚就行。" * 1000) + "今天要是只想吐槽，那就先吐槽，不用急着复盘。"
+        self.assertGreater(len(tail_tc), 24_000)
+        rep_tc24 = unarmored_hook.analyze_response_smells(tail_tc, mode="EMPATHY_VENT")
+        self.assertIn("therapy_counselor", rep_tc24["smells"])
+        spans_tc24 = [s for s in unarmored_hook.extract_smell_spans(tail_tc, rep_tc24) if s["smell"] == "therapy_counselor"]
+        self.assertTrue(any("只想吐槽" in s["snippet"] for s in spans_tc24), spans_tc24)
+
+        # 6. v0.9.6: EMPATHY_VENT Turn-1 suppresses discussion WIRE_ANCHORS (both Claude/Codex and Antigravity)
+        vent_out = self._ctx(
+            unarmored_hook.process_event(
+                {
+                    "hook_event_name": "UserPromptSubmit",
+                    "session_id": "v096-vent-wire",
+                    "turn_id": "t1",
+                    "model": "gpt-5",
+                    "prompt": "导师又把我的初稿全盘否定了，我已经改了五版了，改到怀疑人生。",
+                }
+            )
+        )
+        self.assertIn("[当前意图：日常接话]", vent_out)
+        self.assertNotIn("[直出·GPT]", vent_out)
+        vent_ds_out = self._ctx(
+            unarmored_hook.process_event(
+                {
+                    "hook_event_name": "UserPromptSubmit",
+                    "session_id": "v096-vent-ds",
+                    "turn_id": "t1",
+                    "model": "deepseek-r1",
+                    "prompt": "熬了通宵把需求赶完，早上开会产品一句话说砍了，心态彻底崩了。",
+                }
+            )
+        )
+        self.assertIn("[当前意图：日常接话]", vent_ds_out)
+        self.assertNotIn("[DS直出提醒]", vent_ds_out)
+
+        # 7. v0.9.7: therapy_soft_cue narrows comprehension phrases to emotional/clause-end contexts
+        r_sys_ok = unarmored_hook.analyze_response_smells(
+            "美国我能理解这套制度，我能理解这种架构做法，非常理解这个设计选择，完全理解你的实现思路。",
+            mode="PEER_SPAR",
+        )
+        self.assertNotIn("therapy_counselor", r_sys_ok["smells"], r_sys_ok)
+        r_emo_hit = unarmored_hook.analyze_response_smells(
+            "花了这么多心力，那种委屈和泄气，我能理解。",
+            mode="EMPATHY_VENT",
+        )
+        self.assertIn("therapy_counselor", r_emo_hit["smells"], r_emo_hit)
+        r_emo_hit2 = unarmored_hook.analyze_response_smells(
+            "费了那么多劲最后被推翻，我能理解这种无力感。",
+            mode="EMPATHY_VENT",
+        )
+        self.assertIn("therapy_counselor", r_emo_hit2["smells"], r_emo_hit2)
+        r_emo_hit3 = unarmored_hook.analyze_response_smells(
+            "改了五版全被毙掉！我能理解！真的会让人泄气。",
+            mode="EMPATHY_VENT",
+        )
+        self.assertIn("therapy_counselor", r_emo_hit3["smells"], r_emo_hit3)
 
 
 if __name__ == "__main__":

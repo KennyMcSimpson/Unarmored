@@ -230,6 +230,13 @@ def validate_repo(root: Path) -> str:
         skill_ver = extract_skill_frontmatter_version((root / skill_rel).read_text(encoding="utf-8"))
         if skill_ver != version:
             raise ReleaseValidationError(f"{skill_rel} version {skill_ver} != VERSION {version}")
+    for ref_rel in (
+        "skills/unarmored/references/anti-slop-patterns.md",
+        "skills/unarmored/references/model-profiles.md",
+    ):
+        first_line = (root / ref_rel).read_text(encoding="utf-8").splitlines()[0]
+        if f"(v{version})" not in first_line:
+            raise ReleaseValidationError(f"{ref_rel} title version does not match VERSION {version}: {first_line!r}")
     banner_txt = (root / "assets/banner.svg").read_text(encoding="utf-8")
     if f">v{version}<" not in banner_txt:
         raise ReleaseValidationError(f"assets/banner.svg version badge does not match VERSION {version}")

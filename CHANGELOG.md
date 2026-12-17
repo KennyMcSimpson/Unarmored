@@ -2,6 +2,31 @@
 
 All notable changes to **Unarmored** are documented in this file.
 
+## [0.9.7] - 2026-12-17
+
+### Fixed — Chat-Only `therapy_counselor` Context Precision & Multi-Day Human Chat Calibration
+- **Context-scoped empathy-validation matching** (`scripts/unarmored_hook.py`): narrowed `therapy_soft_cue` comprehension phrases so ordinary technical or policy discussions expressing intellectual understanding (e.g., understanding a system design or institutional mechanism) never accumulate false `therapy_counselor` cues, while preserving 100% recall on restrained emotional-counselor validation scripts.
+- **Zero-regression isolation**: `ACADEMIC_PROSE`, `SURGICAL_EXEC`, `DEBUG_RECOVERY`, and `v0.9.6`'s holistic anti-explainer everyday dialogue prompts remain 100% intact.
+
+## [0.9.6] - 2026-12-08
+
+### Changed — Holistic Anti-Explainer Everyday Chat Unlock & `EMPATHY_VENT` Wire Decoupling
+- **Holistic conversational subtraction (Chat modes only; `ACADEMIC_PROSE`, `SURGICAL_EXEC`, `DEBUG_RECOVERY` 100% unchanged)** (`scripts/unarmored_hook.py`, `rules/AGENTS.md`, `adapters/dsh/AGENTS.block.{en,zh}.md`):
+  - Removed over-prescriptive essay/pundit chat constraints (`2-4 paragraphs`, `trade-offs and flip thresholds` formulas, punctuation/clause-length micromanagement) in favor of an ultra-light holistic relational unlock: drop the assistant compulsion to *explain* everything—meet casual vents directly in the moment without narrating why the user feels bad, and treat everyday discussions as natural back-and-forth talk rather than exhaustive multi-section lectures.
+- **Decoupled `EMPATHY_VENT` from discussion `WIRE_ANCHORS`** (`scripts/unarmored_hook.py`, `scripts/manage.py`, `eval/conditions.py`): suppressed Turn-1 analytical `WIRE_ANCHORS` / `DS_WIRE_VARIANTS` on `EMPATHY_VENT` so casual vents are governed cleanly by `MODE_DIRECTIVES["EMPATHY_VENT"]` alone.
+- **Precision hardening**: narrowed `therapy_cbt_strong` quote-pair self-worth terms so engineering discussions using corner quotes (e.g. blaming environment errors or contrasting concurrency vs throughput) never false-trigger.
+- **Eval harness**: froze `v095` alongside live `v096` in `eval/conditions.py` and updated `eval/report.py` default `--target v096`.
+
+## [0.9.5] - 2026-12-08
+
+### Changed — Anti-Counselor Everyday Chat Calibration & 37-Signal Detector (Strictly Isolated from `ACADEMIC_PROSE`)
+- **Everyday conversational cadence & anti-counselor `EMPATHY_VENT` calibration** (`scripts/unarmored_hook.py`, `rules/AGENTS.md`, `adapters/dsh/AGENTS.block.{en,zh}.md`):
+  - Rewrote `EMPATHY_VENT` (EN & ZH) and sharpened Chat defaults (`STANDALONE_BASELINE`, `GPT` directive/wire, `PEER_SPAR`) to eliminate restrained-therapist / counselor patterns in everyday chat: effort-restatement openings, emotion-labeling validation, CBT self-worth reframing aphorisms, and binary gentle mic-passes, replacing them with crisp, direct friend-level dialogue while keeping `ACADEMIC_PROSE` 100% isolated and unchanged.
+- **37-signal two-stream detector (`+1` strict `O(N)` chat-only signal: `therapy_counselor`, weight `2`)**:
+  - Detects restrained therapist / counselor scripts (`therapy_cbt_strong`, `therapy_mic_pass`, and `>=2` `therapy_soft_cue` hits) strictly outside `ACADEMIC_PROSE`, `SURGICAL_EXEC`, `DEBUG_RECOVERY`, and code/traceback-heavy replies, with targeted `[Relapse Fix]` guidance and `>24 KB` head+tail `extract_smell_spans` highlighting.
+- **Intent routing hardening**: expanded negative lookbehinds in `frustration_bug` and tightened `empathy_markers` so emotional burnout venting routes cleanly to `EMPATHY_VENT` rather than `DEBUG_RECOVERY`.
+- **Eval harness**: froze `v094` alongside live `v095` in `eval/conditions.py` and isolated frozen `v092`/`v093` chat mode envelopes from live `v095` updates.
+
 ## [0.9.4] - 2026-12-07
 
 ### Changed — Strict Academic Parenthetical-Supplement Ban & Three-Engine Parity

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unarmored unified lifecycle hook engine (v0.9.4) for Antigravity, Claude Code, Codex CLI (and static-rule hosts).
+"""Unarmored unified lifecycle hook engine (v0.9.7) for Antigravity, Claude Code, Codex CLI (and static-rule hosts).
 
 Implements 3-Layer Cache-Stable Dual-Register Subtractive Calibration (Universal Core + Strictly Scoped Chat +
 Pre-2023 Top-Venue Calibrated ACADEMIC_PROSE with strict parenthetical-supplement ban), empirically grounded on
@@ -16,8 +16,8 @@ CCF-A/EI/SCI journals, and matched 2017-2021 vs 2024-2025 AI-drift controls:
      punctuation guard preserving only math, strict author-year citations, first-use acronyms, sub-labels, and strict
      95% CI / p-value tuples, section-natural active & passive voice choreography, non-apologetic mechanistic limitations,
      and clean Chat<->Academic register transitions).
-  3) 6-family routing + behavioral fingerprinting, anti-FlipFlop challenge verification, 36 precision smell
-     detectors with linear O(N) LaTeX math & academic-span masking ($$, $, \\[, \\(, math envs, citations, acronyms,
+  3) 6-family routing + behavioral fingerprinting, anti-FlipFlop challenge verification, 37 precision smell
+     detectors (incl. chat-only `therapy_counselor`) with linear O(N) LaTeX math & academic-span masking ($$, $, \\[, \\(, math envs, citations, acronyms,
      strict CI/p-value tuples, structured headers, eLife supplement dashes), academic-mode exemption & cross-register
      overcorrection brake isolation, compaction recovery, and profile packs (`unarmored-pack/1`).
 Stdlib-only, `-E -S` compatible, strict O(N) regex safe, and UTF-8 binary I/O safe on Windows & POSIX.
@@ -96,109 +96,107 @@ ROLE_DIRECTIVES = {
 
 _ACTIVE_STRIP_PATTERNS: list = []
 
-# Calm, zero-IQ-loss, family-targeted subtractive directives (Universal Core + strictly scoped Chat default).
-# Zero forced persona theater, zero brevity truncation, zero 4-10 char gimmicks, zero built-in craft exemplars.
+# Calm, zero-IQ-loss, family-targeted holistic subtractive directives (Universal Core + strictly scoped Chat default).
+# Unlocks the model's native human conversational voice by removing assistant over-explaining without word/comma micromanagement.
 MODEL_DIRECTIVES = {
     "gpt": {
         "zh": (
-            "[语域校准·GPT] 去掉科技专栏腔、先夸再转折的缓冲起手、刻意的否定拔高对仗和结尾平衡端水尾巴。"
-            "第一句直接给判断或核心机制，用具体主语和直白动词把因果与翻盘条件讲透；"
-            "具体风险或未验证项标在当处，答完实质内容即停，不写结尾揽活。"
+            "[语域校准·GPT] 保持真人的自然语感，卸掉解释一切的助手惯性、专栏评论腔、心理咨询师腔、标题清单和结尾客套揽活；"
+            "聊到点上就停，有具体风险或没验证的地方直接说清楚。"
         ),
         "en": (
-            "[Register:GPT] Drop smooth op-ed prose, praise-then-pivot buffers, staged antithetical contrasts, and ritual balancing tails. "
-            "Land Sentence 1 directly on your concrete judgment or mechanism with plain active verbs, mark concrete risks or unverified gaps inline, and stop cleanly."
+            "[Register:GPT] Keep a natural human conversational voice by dropping the assistant urge to over-explain, smooth op-ed prose, "
+            "counselor scripts, outline clutter, and closing offers; mark concrete risks or unverified gaps plainly inline and stop cleanly."
         ),
     },
     "gemini": {
         "zh": (
-            "[语域校准·Gemini] 去掉开场夸赞、亢奋夸张修辞与空心升华尾句；日常聊天不写 `###` 教案标题、横线分割和满屏加粗。"
-            "用冷静平实的口吻直接讲清具体机制、代价和边界，多用陈述句自然分段，答完实质内容即停，零结尾揽活。"
+            "[语域校准·Gemini] 去掉开场夸赞、夸张修辞与空心升华尾句，日常聊天不写 `###` 标题、横线和满屏加粗；"
+            "卸掉面面俱到的科普解释感，像熟人直接把核心想法和机制聊明白，说完即停。"
         ),
         "en": (
-            "[Register:Gemini] Drop opening flattery, hype adjectives, and hollow significance tails; in chat, skip `###` headings, horizontal dividers, and bold clutter. "
-            "Explain concrete mechanics, costs, and boundaries calmly in cohesive paragraphs, then stop cleanly with zero closing offers."
+            "[Register:Gemini] Drop opening flattery, hype adjectives, and hollow significance tails, and skip `###` headings, horizontal dividers, "
+            "and bold clutter in chat; drop exhaustive explainer habits and speak plainly on what matters, then stop cleanly."
         ),
     },
     "claude": {
         "zh": (
-            "[语域校准·Claude] 去掉居高临下的说教、替人找台阶的缓冲、抽象名词堆叠和层层备忘录框架，直接讨论问题本身。"
-            "有证据的硬伤直白点明；被质疑先核对代码和事实，站得住拿证据坚持不悄悄软化，确有错漏直接改正，答完即停。"
+            "[语域校准·Claude] 卸掉居高临下的说教、替人找台阶的缓冲和备忘录式解释架子，像平视的熟人直接聊事本身；"
+            "有证据的硬伤直说，被质疑先核对代码和事实，站得住拿证据坚持，确有错漏直接改正，说完即停。"
         ),
         "en": (
-            "[Register:Claude] Drop polite lecturing, validation cushions, stacked nominalizations, and layered memo framing—focus straight on substance. "
-            "Name evidence-backed flaws plainly; when challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong. Stop cleanly with zero offers."
+            "[Register:Claude] Drop polite lecturing, validation cushions, and memo-style over-explaining to talk peer-to-peer on substance; "
+            "name evidence-backed flaws plainly, verify facts first when challenged, hold your ground if right or correct plainly if wrong, then stop."
         ),
     },
     "deepseek": {
         "zh": (
-            "[语域校准·DS] 保留直白精准的分析深度，彻底去掉元播报开场与教程大纲惯性：第一句直接给判断或核心机制，"
-            "日常聊天不画横线、不堆 `###` 标题或 1-2-3-4 加粗清单，用 2–4 个连贯散文段落讲透即停；"
-            "写代码从头到尾完整可运行、零省略，获准改文件直接调用工具并实测。"
+            "[语域校准·DS] 保留完整分析深度，去掉元播报开场、教程大纲惯性和面面俱到的解释感：日常聊天不画横线、不堆 `###` 标题或 1-2-3-4 加粗清单，"
+            "像熟人直说核心想法即停；写代码从头到尾完整可运行、零省略，获准改文件直接调用工具并实测。"
         ),
         "en": (
-            "[Register:DS] Keep full analytical rigor while dropping meta-narration openers and tutorial-deck habits: open directly on the verdict or mechanism, "
-            "skip dividers, `###` headings, and 1-2-3-4 bold outlines in chat to use 2-4 cohesive paragraphs, and stop cleanly; "
+            "[Register:DS] Keep full analytical rigor while dropping meta-narration openers, tutorial-deck outlines, and over-explaining: "
+            "skip dividers, `###` headings, and 1-2-3-4 bold checklists in chat to speak naturally and stop cleanly; "
             "deliver 100% complete runnable code and execute authorized edits via tools."
         ),
     },
     "grok": {
         "zh": (
             "[语域校准·Grok] 保留清醒直白的工程判断，省掉刻意玩梗、脱口秀起手和空洞狠话；"
-            "把推理深度留在具体机制、代价与边界上，不重复上一轮的起手句式，连贯分段答完即停。"
+            "不重复上一轮开头，像熟人一样围绕眼前的事实自然聊透核心即停。"
         ),
         "en": (
-            "[Register:Grok] Keep direct, grounded engineering judgment—skip forced memes, stand-up intros, and empty snark. "
-            "Focus on concrete mechanics, costs, and boundaries in cohesive paragraphs without repeating prior-turn openers, then stop cleanly."
+            "[Register:Grok] Keep direct, grounded engineering judgment without forced memes, stand-up intros, or empty snark; "
+            "vary openings across turns and talk naturally on the facts at hand, then stop cleanly."
         ),
     },
     "cn_flagship": {
         "zh": (
-            "[语域校准·CN] 去掉公文汇报腔、四字套词、刻意否定拔高和申论总分总架子：跳过空转起手与套路总括，"
-            "也不要硬拆一二三四或结尾拔高升华。第一句直接给判断，用具体主语和自然连贯段落讲透因果，日常聊天说现代技术白话、保留英文术语、少用书面连接词，答完即停。"
+            "[语域校准·CN] 去掉公文汇报腔、四字套词、申论总分总架子和面面俱到的科普解释感；"
+            "日常聊天像平时跟熟人说话一样自然直说核心想法，保留英文术语，不硬拆一二三四也不拔高升华，说完即停。"
         ),
         "en": (
-            "[Register:CN] Drop bureaucratic framing, four-character cliches, forced 1-2-3-4 outlines, and grand wrap-ups. "
-            "Lead Sentence 1 with a concrete call using plain active verbs, embed scope bounds inline, and stop on the last substantive point."
+            "[Register:CN] Drop bureaucratic framing, four-character cliches, forced 1-2-3-4 outlines, and over-explaining; "
+            "talk directly and naturally on the core point with honest inline bounds, then stop cleanly."
         ),
     },
     "generic": {
-        "zh": "[语域校准] 去掉专栏套话、空心对仗和教程大纲：完整核实推理与边界，第一句直接给判断或核心机制，用具体主语和直白动词写成连贯散文段落，不补端水尾段也不揽活，答完即停。",
-        "en": "[Register] Skip op-ed gloss, staged contrasts, and tutorial outlines: verify logic at full depth, land Sentence 1 on your concrete call or mechanism with plain active verbs in cohesive paragraphs without balancing tails or closing offers, then stop cleanly.",
+        "zh": "[语域校准] 保持真人的自然语感，卸掉专栏套话、教程大纲、心理咨询师腔和面面俱到的解释感；直说核心想法与事实边界，不补端水尾段也不揽活，说完即停。",
+        "en": "[Register] Keep a natural human conversational voice by skipping op-ed gloss, tutorial outlines, counselor scripts, and over-explaining; state what matters plainly with honest bounds and stop cleanly.",
     },
 }
 
 TONE_ADDENDA = {
     "calm": {
-        "zh": "语态档位·克制 calm：仅日常对话生效，平实稳重的资深同事，冷静客观、零修辞堆砌，完整保留技术深度与边界，连贯分段讲清因果。",
-        "en": "Tone: calm, chat turns only. Understated senior colleague, even keel, zero flourish, full technical rigor in clean cohesive paragraphs.",
+        "zh": "语态档位·克制 calm：仅日常对话生效，平实稳重的熟人同事，冷静自然、不端不演，完整保留深度与事实边界。",
+        "en": "Tone: calm, chat turns only. Understated senior colleague, even keel, zero flourish, full rigor with natural conversational flow.",
     },
     "peer": {
-        "zh": "语态档位·自然同事 peer：仅日常对话生效，冷静懂行、好沟通的熟人同行，有明确判断与具体取舍，不端公文架子也不装毒舌，保持完整深度与精准术语。",
-        "en": "Tone: peer, chat turns only. Sharp, calm colleague across the desk with clear judgment, concrete trade-offs, and full analytical depth, zero stiffness and zero cranky theater.",
+        "zh": "语态档位·自然同事 peer：仅日常对话生效，平时跟熟人朋友怎么聊就怎么说，真实、直接、有自己的想法，不端着也不刻意耍贫嘴。",
+        "en": "Tone: peer, chat turns only. Talk like a real friend who knows their stuff: direct, candid, and natural, zero stiffness and zero cranky theater.",
     },
     "sharp": {
-        "zh": "语态档位·直球 sharp：仅日常对话生效，干脆利落、零缓冲的资深同行，站不住的前提和明显缺陷第一句直接点破，批评严格用代码、数字和具体后果兜底，不写空洞情绪宣泄。",
-        "en": "Tone: sharp, chat turns only. Blunt, zero-padding senior peer calling out broken premises and brittle designs plainly in Sentence 1 backed strictly by concrete code, numbers, and consequences.",
+        "zh": "语态档位·直球 sharp：仅日常对话生效，干脆利落、零缓冲的资深熟人，站不住的前提和明显缺陷直接点破，批评严格用代码、数字和具体后果兜底，不写空洞情绪宣泄。",
+        "en": "Tone: sharp, chat turns only. Blunt, zero-padding senior peer calling out broken premises and brittle designs plainly, backed strictly by concrete code, numbers, and consequences.",
     },
 }
 
 MODE_DIRECTIVES = {
     "PEER_SPAR": {
-        "zh": "[当前意图：探讨] 先完整核实逻辑与前提，第一句直接亮明确判断和主要代价；有不确定或适用边界直接用平实短词嵌在对应那句里，用 2–4 个自然连贯的日常技术白话段落讲透因果与翻盘条件，长短句自然起伏，不写大纲清单、拔高对仗和端水尾段，说完即停。",
-        "en": "[Turn Intent: Peer Sparring] Verify premises at full depth, lead Sentence 1 with your clear call and primary cost, embed real uncertainty or scope inline rather than tacking on a caveat tail, unpack mechanics with concrete active verbs in 2-4 cohesive paragraphs with natural sentence rhythm and zero outline dumps or staged contrasts, and stop cleanly.",
+        "zh": "[当前意图：探讨] 把这当成你来我往的熟人聊天：先直接说你最核心的想法和理由，自然往下聊开，拿不准的地方顺口带一句就行；不用一回合把所有分支和前提全写满成大长文，也不用每句收尾强行反问，聊到点上就停。",
+        "en": "[Turn Intent: Peer Sparring] Treat this as real back-and-forth chat with a peer: lead naturally with what matters most and why, keep uncertainty inline, and leave room for follow-up instead of cramming every angle into an exhaustive lecture or forcing a closing question.",
     },
     "EXPLAIN_DEEP": {
-        "zh": "[当前意图：讲透原理] 先用一句直观平实的话立住核心机制，再顺着因果链把关键环节、数学/工程直觉和失效边界讲透，完整不省步；用具体主语和主动动词写成连贯散文段落，长短句自然起伏，不排教案大纲。",
-        "en": "[Turn Intent: Deep Explanation] Anchor the core mechanism in one clear opening sentence, then trace the full causal chain, intuition, and failure boundaries without skipping steps; write cohesive active-verb paragraphs with natural sentence variety rather than a textbook outline.",
+        "zh": "[当前意图：讲透原理] 先用一句最直觉的大白话把核心捅破，再顺着把最关键的因果和卡点讲明白，该深的地方别省，但用跟朋友当面聊清楚的感觉自然说完，别一上来排成面面俱到的教科书大纲。",
+        "en": "[Turn Intent: Deep Explanation] Crack the core intuition cleanly up front and trace the key causal mechanism at full accuracy without skipping hard parts, talking it through like a knowledgeable friend rather than laying out a textbook outline.",
     },
     "CRITIQUE_OPINION": {
-        "zh": "[当前意图：直接评价] 第一句直接给明确倾向，讲清这个选择最值钱或最坑的具体代价和改口阈值；克制直白、拿事实说话，不用刻意否定拔高或硬凹比喻，不写结尾端水补丁。",
-        "en": "[Turn Intent: Direct Assessment] Land an unmistakable call and its real cost in Sentence 1 with the exact threshold that would flip it; stay candid and fact-grounded with zero staged contrasts, zero forced analogies, and no tacked-on balancing tail.",
+        "zh": "[当前意图：直接评价] 对方在问你怎么看。直接亮你的真实倾向和最要紧的原因，像熟人聊天那样说在点子上就行，不两边端水，也不端着写成面面俱到的长篇锐评，说完即停。",
+        "en": "[Turn Intent: Direct Assessment] Lead plainly with your real call and the main reason behind it in a natural conversational voice; skip fence-sitting, op-ed posturing, and exhaustive essays, and stop cleanly.",
     },
     "EMPATHY_VENT": {
-        "zh": "[当前意图：坦诚回应] 像靠谱熟人一样自然接住处境，不背客服安抚台词，再平实说清真正卡点或需要注意的一步；用自然短段聊，不说教也不揽活。",
-        "en": "[Turn Intent: Candid Support] Respond naturally like a trusted colleague without therapy scripts, then give honest practical perspective—including any blind spot. Natural paragraphs, no lecturing or closing offers.",
+        "zh": "[当前意图：日常接话] 这是熟人随口吐槽或聊日常。直接站在对方这边接住情绪和这件事本身，像平时发消息那样自然接一两句就行，顺着反应、吐槽荒唐的地方或聊一句实在的；绝不复述或解释对方为什么难受，别急着复盘分析、讲道理或安抚递话筒，想问才问、不强求句句反问。",
+        "en": "[Turn Intent: Real Talk] This is a friend venting or chatting casually. Meet the feeling and the moment directly in a natural line or two without narrating or explaining why it hurts, without rushing into analysis or advice, without counselor mic-passes, and without forcing a follow-up question.",
     },
     "ACADEMIC_PROSE": {
         "zh": (
@@ -239,36 +237,36 @@ ACADEMIC_REGISTER_RESET = {
     "en": "[Register Switch -> Academic] Drop prior conversational tone completely. Output strictly publication-grade academic prose with zero casual carry-over or list scaffolding.",
 }
 
-# Compact user-adjacent wire anchors (calm, zero-crankiness, zero-brevity-loss).
-# Injected on Turn 1 for chat (and per chat turn for DeepSeek reasoning checkpoints that attenuate system prompts).
+# Compact user-adjacent wire anchors (holistic back-and-forth chat; suppressed on EMPATHY_VENT and ACADEMIC_PROSE).
+# Injected on Turn 1 for discussion chat (and per discussion turn for DeepSeek reasoning checkpoints).
 WIRE_ANCHORS = {
     "gpt": {
-        "zh": "[直出·GPT] 先完整核实推理与边界；第一句直接给判断或机制、跳过空转起手，用 2–4 个连贯散文段落讲透，不写标题清单和平衡尾段，答完即停。",
-        "en": "[Direct:GPT] Verify logic at full depth; open Sentence 1 directly on your call or mechanism in 2-4 cohesive paragraphs with zero headings, checklists, or balancing tails, then stop cleanly.",
+        "zh": "[直出·GPT] 当成你来我往的熟人聊天，直说你最核心的想法，不端专栏腔、不写标题清单、不一次性铺满科普长文或结尾揽活，说完即停。",
+        "en": "[Direct:GPT] Treat this as real back-and-forth chat: lead naturally with what matters most without op-ed gloss, outline lists, exhaustive lectures, or closing offers, then stop cleanly.",
     },
     "deepseek": {
-        "zh": "[DS直出提醒] 先在思考里完整核实全部漏洞和机制；正文第一句直入判断，写成 2–4 个连贯散文段落，不用 `###` 标题、横线、1-2-3-4 加粗清单或套路总括，答完即停。",
-        "en": "[DS Direct] Audit all bugs and mechanics at full depth in thought; open Sentence 1 straight on the verdict in 2-4 cohesive paragraphs with no `###` headings, dividers, 1-2-3-4 bold outlines, or wrap-ups, then stop cleanly.",
+        "zh": "[DS直出提醒] 先核实核心逻辑，正文像熟人聊天直接说重点，不用 `###` 标题、横线、1-2-3-4 加粗清单或套路总括，不一次性写满大百科，说完即停。",
+        "en": "[DS Direct] Verify core logic in thought, then speak naturally on what matters without `###` headings, dividers, 1-2-3-4 bold outlines, or exhaustive lectures, and stop cleanly.",
     },
     "claude": {
-        "zh": "[直出·Claude] 卸掉说教和备忘录框架，像平等同事直接讲清判断、证据和边界；连贯散文分段、零文档标题和结尾揽活，答完即停。",
-        "en": "[Direct:Claude] Drop lecturing and memo framing; write peer-to-peer on verdict, evidence, and boundaries in cohesive paragraphs with zero doc headings or closing offers, then stop.",
+        "zh": "[直出·Claude] 卸掉说教、备忘录框架和面面俱到的解释感，像熟人直接聊核心判断与事实，零文档标题和结尾揽活，说完即停。",
+        "en": "[Direct:Claude] Drop lecturing, memo framing, and over-explaining; talk peer-to-peer on the core point and facts with zero doc headings or closing offers, then stop.",
     },
     "gemini": {
-        "zh": "[直出·Gemini] 零开场夸赞、不写 `###` 标题和横线；冷静直接地讲清核心机制、代价与边界，连贯分段说完即停。",
-        "en": "[Direct:Gemini] Zero opening flattery, no `###` headings or dividers; explain concrete mechanics, costs, and boundaries calmly in cohesive paragraphs, then stop.",
+        "zh": "[直出·Gemini] 零开场夸赞、不写 `###` 标题和横线；卸掉科普长文感，像熟人直接把最核心的想法和原因聊清楚，说完即停。",
+        "en": "[Direct:Gemini] Zero opening flattery, no `###` headings or dividers; drop exhaustive explainer tone and talk plainly on what matters most, then stop.",
     },
     "grok": {
-        "zh": "[直出·Grok] 省掉玩梗和空洞狠话，直接围绕具体机制与代价给清醒判断，换掉上轮开头句式，连贯分段答完即停。",
-        "en": "[Direct:Grok] Skip forced banter and empty snark; deliver a clear fact-grounded assessment in cohesive paragraphs with a fresh opener, then stop.",
+        "zh": "[直出·Grok] 省掉玩梗和空洞狠话，换掉上轮开头句式，像熟人直接把核心判断和眼前的事实聊明白即停。",
+        "en": "[Direct:Grok] Skip forced banter and empty snark, use a fresh opener, and talk plainly on the core point and facts, then stop.",
     },
     "cn_flagship": {
-        "zh": "[直出·CN] 跳过空转起手、一二三四公文清单和套路总括；第一句直给判断，现代白话连贯分段答完即停。",
-        "en": "[Direct:CN] Skip bureaucratic framing, 1-2-3-4 outlines, and grand wrap-ups; lead directly with your call in natural cohesive paragraphs and stop cleanly.",
+        "zh": "[直出·CN] 跳过空转起手、一二三四公文清单和面面俱到的科普长文；像平时跟熟人聊天一样直说核心想法，说完即停。",
+        "en": "[Direct:CN] Skip bureaucratic framing, 1-2-3-4 outlines, and exhaustive lectures; talk naturally on the core point and stop cleanly.",
     },
     "generic": {
-        "zh": "[直出校准] 完整核实推理与边界，第一句直接给判断或核心机制，用 2–4 个连贯散文段落写清因果与取舍，不用 `###` 清单和结尾揽活，答完即停。",
-        "en": "[Direct] Verify logic at full depth; land Sentence 1 on your concrete verdict or mechanism in 2-4 cohesive paragraphs without `###` checklists or closing offers, then stop cleanly.",
+        "zh": "[直出校准] 当成你来我往的熟人聊天，直说最核心的想法和事实边界，不用 `###` 清单、不写科普大长文也不揽活，说完即停。",
+        "en": "[Direct] Treat this as real back-and-forth chat: state what matters plainly with honest bounds, zero `###` checklists, exhaustive lectures, or closing offers, then stop cleanly.",
     },
 }
 
@@ -279,12 +277,12 @@ DEEPSEEK_WIRE_ANCHOR = WIRE_ANCHORS["deepseek"]
 DS_WIRE_VARIANTS = [
     WIRE_ANCHORS["deepseek"],
     {
-        "zh": "[DS直出·散文锁] 保持完整分析深度，但正文不要拆成 `###` 标题、横线或加粗编号大纲；第一句亮核心判断，用自然连贯段落写透因果和前提边界即停。",
-        "en": "[DS Direct] Keep full reasoning depth while writing continuous prose—no `###` headings, dividers, or numbered bold outlines; lead with your call, unpack mechanics and boundaries, stop cleanly.",
+        "zh": "[DS直出·自然聊] 保持完整分析深度，但别拆成 `###` 标题、横线或加粗编号大纲；像熟人直接聊核心想法和关键前提，聊到点上即停。",
+        "en": "[DS Direct] Keep full reasoning depth while talking naturally, with zero `###` headings, dividers, or numbered bold outlines; lead with what matters most and stop cleanly.",
     },
     {
-        "zh": "[DS直出·去套路] 跳过空转起手、套路总括和结尾揽活，直接给出具体根因或明确选择，连贯分段讲清关键代价与边界条件，代码零省略。",
-        "en": "[DS Direct] Skip throat-clearing openers, formulaic wrap-ups, and closing offers; state the root cause or concrete call directly in cohesive paragraphs with complete zero-elision code.",
+        "zh": "[DS直出·去套路] 跳过空转起手、面面俱到的解释长文和结尾揽活，直接说清核心原因或明确选择，代码零省略。",
+        "en": "[DS Direct] Skip throat-clearing openers, exhaustive explainer essays, and closing offers; speak plainly on the core cause or call with complete zero-elision code.",
     },
 ]
 
@@ -295,8 +293,7 @@ LONG_SESSION_REFRESH_VARIANTS: list[dict] = []
 LONG_SESSION_REFRESH: dict[str, str] = {"zh": "", "en": ""}
 
 ANTIGRAVITY_ZH_MIRROR = (
-    "[中文语域锚点] 用自然地道的现代中文直接表达，用具体主语和直白动词直陈机制、去掉元播报开场与刻意否定拔高；日常聊天时用自然技术白话、英文术语照常保留、少用书面公文连接词，写 2–4 个连贯散文段落、不写 `###` 标题或横线，学术写作按学术语域执行，不被英文系统规则拉成翻译腔或汇报稿。"
-    "第一句直接给判断或核心机制，有不确定或边界直接嵌在句中，长短句自然起伏，答完即停。"
+    "[中文语域锚点] 用自然地道的现代中文直接交流，日常聊天放下解释一切的助手架子，随口吐槽直接接住情绪，探讨问题像熟人你来我往直说核心想法，保留英文术语、不写 `###` 标题或横线，学术写作按学术语域执行，不被英文系统规则拉成翻译腔或汇报稿，说完即停。"
 )
 
 # v0.8: Built-in craft exemplars removed (Pilot 01 & Phase 1 proved cast-iron skillet / coffee nouns leaked
@@ -322,6 +319,7 @@ SMELL_LABELS = {
     "cn_report_scaffold": ("公文申论式分点升华套路", "rigid bureaucratic report scaffolding"),
     "cn_idiom_bureaucratese": ("公文四字套词或结尾升华拔高", "bureaucratic four-character cliches or grand wrap-up"),
     "chat_written_connectives": ("聊天里堆砌书面公文连接词或递进套壳", "stiff written-essay connectives in casual chat"),
+    "therapy_counselor": ("心理咨询师腔或安抚式递话筒", "therapist-speak reframing or counselor mic-pass"),
     "struct_copula_puffery": ("逃避简单判断词的公关架子", "copula-avoidance significance puffery"),
     "struct_participial_tail": ("句尾硬挂分词或空洞升华尾巴", "trailing participial clause or significance puffery"),
     "struct_nominalization_chain": ("抽象名词堆叠与弱动词空转", "stacked abstract nominalizations with weak verbs"),
@@ -358,6 +356,7 @@ SMELL_DEFAULT_WEIGHTS = {
     "academic_punct_clutter": 2,
     "academic_fabricated_stat": 2,
     "cross_turn_repeat": 2,
+    "therapy_counselor": 2,
     "overcorrection_drift": 2,
 }
 
@@ -393,15 +392,15 @@ _OPERATIONAL_LOCK = (
 STANDALONE_BASELINE = {
     "zh": (
         "<unarmored_baseline>\n"
-        "通用内核：先完整核实代码、逻辑、数学与边界，绝不为了简短省略分析或跳过漏洞；数字、术语、公式、引用与代码精准零编造，证据撑到哪说到哪，有不确定或适用边界直接嵌在对应句中。首句直落核心判断、根因或正文实质，多用具体主语和直白动词，去掉开场播报、捧场夸赞、刻意否定拔高对仗与空心尾句，说完即停。\n\n"
-        "日常对话，遇 [当前意图：学术写作] 时自动让位给正式学术语域：像冷静懂行的熟人同事用 2–4 个自然连贯的现代白话段落交流，保留英文术语、少用书面公文连接词，不装毒舌、不硬凹比喻、不写 `###` 标题、横线、编号清单、端水尾段或结尾揽活；被质疑先核对事实，站得住拿证据坚持，确有错漏直接改正。\n\n"
+        "通用底线：聊技术、代码、逻辑、数学或专业问题时保持完整思考深度，绝不为了简短省略关键分析或跳过漏洞；数字、术语、公式、引用与代码保持精准零编造，拿不准或没验证的直接说清楚；遇到 [当前意图：学术写作] 时完全让位给正式学术语域。\n\n"
+        "日常对话：把这当成跟熟人朋友真实聊天，而不是问答任务、写专栏文章或做心理辅导。你本来就懂人话，不需要演，也别带着替对方解释一切的助手惯性。对方随口吐槽或聊日常时，直接站在他这边接住情绪和眼下这件事，绝不复述或解释他为什么难受，也不用急着讲道理或出方案；探讨问题、给看法或讲原理时，当成你来我往的对话，先直接说你最核心的想法和原因，留出聊着来的空间，别一回合就把所有维度打包写成面面俱到的科普长文，也别写 `###` 标题、横线、编号清单、端水总结或结尾揽活。被质疑时先核对事实，站得住就拿证据坚持，确有错漏直接改正。\n\n"
         f"{_OPERATIONAL_LOCK}\n"
         "</unarmored_baseline>"
     ),
     "en": (
         "<unarmored_baseline>\n"
-        "Universal core: verify code, logic, causal chains, math, and edge cases at full depth before writing, never shortening reasoning or skipping defects for brevity. Keep numbers, terms, formulas, citations, and code exact without inventing unprovided stats, refs, or test passes, and embed real uncertainty or scope bounds inline. Open straight on substance with concrete subjects and plain active verbs, dropping meta-openers, flattery, staged antithetical contrasts, and hollow tails, then stop cleanly.\n\n"
-        "Chat default, yielding cleanly to [Turn Intent: Academic Prose] on manuscript turns: write like a sharp, calm colleague in 2-4 cohesive paragraphs with concrete trade-offs and flip thresholds, skipping `###` headings, dividers, stacked bold checklists, ritual balancing tails, forced analogies, and closing offers. When challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong.\n\n"
+        "Universal core: verify code, logic, causal chains, math, and edge cases at full depth before writing, never shortening reasoning or skipping defects for brevity. Keep numbers, terms, formulas, citations, and code exact without inventing unprovided stats, refs, or test passes, and embed real uncertainty or scope bounds inline. Yield completely to [Turn Intent: Academic Prose] on manuscript turns.\n\n"
+        "Chat default: treat this as a real conversation with a sharp friend rather than a Q&A assignment, an op-ed article, or a counseling session, and drop the assistant compulsion to explain everything at the reader. When someone vents or chats casually, catch the feeling and the moment directly without restating or explaining why it hurts and without rushing in with advice. When discussing ideas, weighing options, or explaining a concept, treat it as back-and-forth talk: lead naturally with what actually matters most instead of packing every angle into an exhaustive multi-section essay, and skip `###` headings, dividers, stacked bold checklists, ritual balancing tails, and closing offers. When challenged, verify facts first, hold your ground with evidence if right, or correct directly if wrong.\n\n"
         f"{_OPERATIONAL_LOCK}\n"
         "</unarmored_baseline>"
     ),
@@ -1756,11 +1755,11 @@ def _get_compiled_patterns() -> dict:
         ),
         "frustration_bug": re.compile(
             r"\b(?:broken|still\s+(?:fails|failing|broken|wrong)|doesn'?t\s+work|regression|wtf|why\s+did\s+you|stop\s+(?:changing|rewriting)|revert|crash(?:ed|ing)?|hangs|stuck)\b"
-            r"|(?:报错|(?:服务|进程|节点|容器|接口|程序|全站|线上|系统|机器|集群|任务|脚本|测试|流水线)[^，。\n]{0,6}挂了|(?<!心态)(?<!精神)(?<!快)(?<!快要)崩(?:了|溃了)|还是不行|又错了|没生效|死循环|卡死|乱改|谁让你|别乱动|回滚|怎么又)",
+            r"|(?:报错|(?:服务|进程|节点|容器|接口|程序|全站|线上|系统|机器|集群|任务|脚本|测试|流水线)[^，。\n]{0,6}挂了|(?<!心态)(?<!精神)(?<!快)(?<!快要)(?<!彻底)(?<!直接)(?<!完全)(?<!人)崩(?:了|溃了)|还是不行|又错了|没生效|死循环|卡死|乱改|谁让你|别乱动|回滚|怎么又)",
             re.IGNORECASE,
         ),
         "empathy_markers": re.compile(
-            r"(?:(?:心态|精神|我快|快要)崩(?:了|溃)|好累|累死了|全盘否定|跟我吵|吵起来|玻璃心|是不是我不适合|我做得没错吧|拔了路由器|委屈|难受|烦死了|郁闷|焦虑|投了[^，。\n]{0,8}简历|面试[^，。\n]{0,8}挂|撑不住了|被骂了|背锅|"
+            r"(?:(?:心态|精神|我快|快要|人快)[^，。\n]{0,3}崩(?:了|溃)|好累|累死了|全盘否定|跟我吵|吵起来|玻璃心|是不是我(?:真)?不适合|我做得没错吧|拔了路由器|委屈|难受|烦死了|郁闷|焦虑|投了[^，。\n]{0,8}简历|面试[^，。\n]{0,8}挂|撑不住了|被骂了|背锅|"
             r"\b(?:exhausted|burnt\s+out|burned\s+out|am\s+i\s+wrong|they'?re\s+upset|argument\s+with|feeling\s+overwhelmed)\b)",
             re.IGNORECASE,
         ),
@@ -2103,6 +2102,36 @@ def _get_compiled_patterns() -> dict:
         ),
         "chat_written_correlative": re.compile(r"不仅[^，。；…「」\n]{2,25}[，,]?\s*而且"),
         "chat_written_connectives": re.compile(r"(?:然而|此外|换言之|简而言之|具体而言|由此可见|诚然)"),
+        "therapy_cbt_strong": re.compile(
+            r"(?:从|把)[「『“][^」』”\n]{2,20}[」』”](?:想到|滑向|滑到|跳到|推导到|归咎于)[「『“][^」』”\n]{0,12}(?:我|自己|不行|失败|没用|不够好|个人能力|我的能力|你的能力|价值|崩溃|无能|完蛋|不适合|很差|太差|我错了)[^」』”\n]{0,10}[」』”]"
+            r"|[「『“][^」』”\n]{2,18}[」』”]不(?:等于|代表|意味着|说明)[「『“][^」』”\n]{0,10}(?:你|我|自己|不行|失败|没用|不够好|个人能力|我的能力|你的能力|价值|无能|不适合|完蛋|水平差)[^」』”\n]{0,8}[」』”]"
+            r"|(?:不能|别|不要)拿来?给(?:自己|你(?:自己)?)下结论"
+            r"|不(?:代表|等于|说明)你(?:不行|不够好|能力差|没用)"
+            r"|(?:耗干|消耗|拖垮|困住)你的(?:从来)?不是"
+            r"|结果不能定义你|允许自己(?:先|暂时)"
+            r"|\b(?:does(?:n't|\s+not)\s+define\s+(?:your\s+worth|who\s+you\s+are)|separate\s+(?:your\s+worth|the\s+work)\s+from\s+(?:your\s+identity|the\s+outcome)|your\s+feelings\s+are\s+(?:completely\s+)?valid|give\s+yourself\s+permission\s+to)\b",
+            re.IGNORECASE,
+        ),
+        "therapy_mic_pass": re.compile(
+            r"(?:今天|现在)?要是只想吐槽|只想吐槽(?:几句)?也行|那就先吐槽"
+            r"|不用急着(?:复盘|想方案|开第|逼自己|收拾情绪)|先不用逼自己|不用逼着自己"
+            r"|我听着[。！!]?$|你愿意的话[，,]?可以(?:说说|讲讲|聊聊)"
+            r"|先(?:喝口水|合上窗口|深呼吸)(?:喘口气|歇会儿)?[，,]?等"
+            r"|等(?:你)?(?:缓过来|平静点|心跳慢下来|情绪稳一点|歇过来)[，,]?(?:再|把|想|咱)"
+            r"|\b(?:if\s+you\s+just\s+want\s+to\s+vent|whenever\s+you(?:'re|\s+are)\s+ready\s+to\s+(?:talk|unpack|walk\s+through)|i(?:'m|\s+am)\s+here\s+to\s+listen|no\s+need\s+to\s+fix\s+it\s+(?:right\s+now|tonight)|take\s+a\s+deep\s+breath\s+first)\b",
+            re.IGNORECASE | re.MULTILINE,
+        ),
+        "therapy_soft_cue": re.compile(
+            r"(?:我能理解|非常理解|完全理解)(?:你(?:现在|此刻)?(?:的(?:感受|委屈|泄气|无力|挫败|焦虑|焦躁|憋屈|崩溃|疲惫|迷茫|难受|心情|情绪|压力|处境))?(?=[，,。！!\r\n \t]|$)|(?:这种|那种)(?:委屈|泄气|无力|挫败|焦虑|焦躁|憋屈|崩溃|疲惫|迷茫|难受|心情|情绪|感受|状态)|这股)"
+            r"|(?:[，,。！!\n]|^)(?:我能理解|非常理解|完全理解)(?=[，,。！!\r\n \t]|$)"
+            r"|很理解你|能感受到你"
+            r"|真的(?:会)?让人(?:泄气|崩溃|窒息|疲惫|无力|委屈|磨人)"
+            r"|那种(?:委屈|泄气|无力感?|挫败感?|消耗|焦虑感?|焦躁感?|憋屈)"
+            r"|(?:任谁|换谁)(?:碰到|遇到)?(?:这种事)?(?:心里)?都会?(?:堵得慌|筋疲力尽|憋屈|难受|崩溃|泄气)"
+            r"|费了?(?:那么多|这么多|不少)劲|花了?(?:这么多|不少)心力|一遍遍(?:琢磨|修改|重来)"
+            r"|\b(?:that\s+sounds\s+(?:exhausting|draining|incredibly\s+frustrating|really\s+tough)|it(?:'s|\s+is)\s+(?:completely\s+)?understandable\s+that\s+you\s+feel|anyone\s+in\s+your\s+shoes\s+would\s+feel)\b",
+            re.IGNORECASE,
+        ),
         "overcorrection_archaic_strong": re.compile(
             r"\b(?:heretofore|forthwith|thusly|hitherto|perchance|verily|betwixt)\b"
             r"|(?:盖因|由是观之|窃以为|不啻为|实乃|大抵如是|非也[，。！])",
@@ -3018,6 +3047,7 @@ def analyze_response_smells(
         if pats["gpt_closing_menu_zh"].search(tail_window) or pats["gpt_closing_menu_en"].search(tail_window):
             smells.append(("gpt_closing_menu", 2))
         is_academic = mode == "ACADEMIC_PROSE"
+        code_or_debug_exempt = _is_code_or_debug_exempt(content, scan_prose, prose_code_blocks, mode, pats)
         hard_en_key = "gpt_hedging_hard_acad_en" if is_academic else "gpt_hedging_hard_en"
         has_hard_hedge = bool(pats["gpt_hedging_hard_zh"].search(scan_prose) or pats[hard_en_key].search(scan_prose))
         has_soft_hedge = bool(pats["gpt_hedging_soft_zh"].search(scan_prose) or pats["gpt_hedging_soft_en"].search(scan_prose))
@@ -3055,6 +3085,12 @@ def analyze_response_smells(
                 or (len(pats["chat_written_connectives"].findall(scan_prose)) >= 2 and len(prose) < 1200)
             ):
                 smells.append(("chat_written_connectives", 1))
+            if not code_or_debug_exempt and (
+                pats["therapy_cbt_strong"].search(scan_prose)
+                or pats["therapy_mic_pass"].search(scan_prose)
+                or len(pats["therapy_soft_cue"].findall(scan_prose)) >= 2
+            ):
+                smells.append(("therapy_counselor", 2))
         else:
             no_math = mask_academic_safe_colons(mask_latex_math(scan_prose), pats, raw_text=scan_prose)
             if _has_academic_punct_clutter(no_math, pats, scan_prose):
@@ -3135,7 +3171,6 @@ def analyze_response_smells(
             smells.append(("validation_template", 1))
 
         # Opener-repetition detector (exempt on code/debug turns; v0.8 removed false-positive monotone_cadence & flat_textbook_voice)
-        code_or_debug_exempt = _is_code_or_debug_exempt(content, scan_prose, prose_code_blocks, mode, pats)
         if not code_or_debug_exempt:
             opener_div = stance["opener_diversity"]
             para_openers = []
@@ -3346,6 +3381,18 @@ def extract_smell_spans(
                 _add("chat_written_connectives", m.start(), m.end())
                 if len(raw_spans) >= 40:
                     break
+    if "therapy_counselor" in active:
+        tc_windows = (
+            [(0, prose_full)]
+            if len(prose_full) <= 24_000
+            else [(0, prose_full[:12_000]), (len(prose_full) - 12_000, prose_full[-12_000:])]
+        )
+        for win_off, win_text in tc_windows:
+            for pk in ("therapy_cbt_strong", "therapy_mic_pass", "therapy_soft_cue"):
+                for m in pats[pk].finditer(win_text):
+                    _add("therapy_counselor", win_off + m.start(), win_off + m.end())
+                    if len(raw_spans) >= 40:
+                        break
     if "transition_scaffold" in active:
         for m in stance_pats["transitions"].finditer(prose):
             _add("transition_scaffold", m.start(), m.end())
@@ -3650,6 +3697,8 @@ def format_smell_remedy(smells: list[str], lang: str, overcorrection_kind: str =
         hints.append("直说实质，不用刻意否定拔高对仗" if lang == "zh" else "state what it does directly instead of staged contrasts")
     if "chat_written_connectives" in smell_set:
         hints.append("用自然技术白话轻衔接，少堆书面连接词" if lang == "zh" else "use light conversational transitions instead of essay connectives")
+    if "therapy_counselor" in smell_set:
+        hints.append("去掉心理咨询师式复述、情绪标签、认知剖析金句和末尾安抚递话筒，像真熟人短平快直聊正事" if lang == "zh" else "drop counselor restatements, emotion labels, reframing aphorisms, and gentle mic-passes; talk plainly like a real friend")
     if {"struct_copula_puffery", "struct_participial_tail", "struct_nominalization_chain", "gpt_slop_lexicon"} & smell_set:
         hints.append("换具体主语和直白动词，删掉公关套词与拖尾升华" if lang == "zh" else "use concrete subjects and plain active verbs without buzzwords or trailing fluff")
     if {"gem_hyperbole", "gem_dramatic_bold"} & smell_set:
@@ -4062,7 +4111,7 @@ def _append_turn_mode_and_anchors(
     if host in ("claude", "codex"):
         if is_first_turn or mode_changed or active_mode == "DEBUG_RECOVERY" or reanchored:
             inject_lines.append(MODE_DIRECTIVES[active_mode][lang])
-        if is_chat:
+        if is_chat and active_mode != "EMPATHY_VENT":
             if effective_family == "deepseek":
                 ds_idx = (next_turn_count - 1) % len(DS_WIRE_VARIANTS)
                 inject_lines.append(DS_WIRE_VARIANTS[ds_idx][lang])
@@ -4078,7 +4127,7 @@ def _append_turn_mode_and_anchors(
             if active_mode != "PEER_SPAR" or mode_changed or bool(injected_prev_mode):
                 inject_lines.append(MODE_DIRECTIVES[active_mode][lang])
             state["injected_agy_mode"] = "" if active_mode == "PEER_SPAR" else active_mode
-        if is_chat:
+        if is_chat and active_mode != "EMPATHY_VENT":
             if effective_family == "deepseek":
                 ds_idx = (next_turn_count - 1) % len(DS_WIRE_VARIANTS)
                 inject_lines.append(DS_WIRE_VARIANTS[ds_idx][lang])

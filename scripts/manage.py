@@ -881,7 +881,11 @@ def _diagnose_single_text(text: str, prompt_text: str, model_hint: str, cfg: dic
     cur_tone = cfg.get("tone", "peer")
     stepped = unarmored_hook._step_down_tone(cur_tone) if (overcorr_kind and mode != "ACADEMIC_PROSE") else None
     step_down = stepped if (stepped and stepped != cur_tone) else None
-    wire_anchor = "" if (mode and mode not in unarmored_hook.CHAT_INTENT_MODES) else unarmored_hook.WIRE_ANCHORS[fam][lang]
+    wire_anchor = (
+        ""
+        if (mode and (mode not in unarmored_hook.CHAT_INTENT_MODES or mode == "EMPATHY_VENT"))
+        else unarmored_hook.WIRE_ANCHORS[fam][lang]
+    )
     out = {
         "model_family": fam,
         "detected_language": lang,
