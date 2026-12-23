@@ -728,7 +728,8 @@ class TestHookEngine(unittest.TestCase):
         text = agents_md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# My project rules"))
         self.assertEqual(text.count(manage.DSH_BLOCK_BEGIN), 1)
-        self.assertIn("Register calibration: Unarmored v0.9.7", text)
+        ver = (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertIn(f"Register calibration: Unarmored v{ver}", text)
         self.assertEqual(manage.main(["uninstall", "--agent", "dsh", "--target", str(ws)]), 0)
         self.assertEqual(agents_md.read_text(encoding="utf-8"), "# My project rules\n- keep it simple\n")
         self.assertFalse((ws / ".dsh" / "skills" / "unarmored").exists())
@@ -2923,6 +2924,58 @@ class TestHookEngine(unittest.TestCase):
             mode="EMPATHY_VENT",
         )
         self.assertIn("therapy_counselor", r_emo_hit3["smells"], r_emo_hit3)
+
+        # 8. v0.9.8: chat_written_connectives compound-word boundary, ACADEMIC_PROSE zero-regression, & therapy_mic_pass precision
+        r_ciwai_compound = unarmored_hook.analyze_response_smells(
+            "我宣布这个方案一家独大，从此外院和从此外面都不用再折腾了，然而还是得盯一下日志。",
+            mode="PEER_SPAR",
+        )
+        self.assertNotIn("chat_written_connectives", r_ciwai_compound["smells"], r_ciwai_compound)
+        r_ciwai_real = unarmored_hook.analyze_response_smells(
+            "然而当前方案吞吐偏低；此外，我们还得重新核对一遍缓存失效顺序。",
+            mode="PEER_SPAR",
+        )
+        self.assertIn("chat_written_connectives", r_ciwai_real["smells"], r_ciwai_real)
+        for sample in (
+            "此外部分同学觉得还行，然而部署还是容易超时。",
+            "此外部署脚本要改一下，然而配置还没对齐。",
+            "此外国内厂商也在做，然而接口还是不兼容。",
+            "例如此外还得看日志，然而现在看不出来。",
+            "比如此外再加个缓存，然而一致性得先保住。",
+            "现在此外还有个 bug，然而暂时没复现出来。",
+        ):
+            r_tp = unarmored_hook.analyze_response_smells(sample, mode="PEER_SPAR")
+            self.assertIn("chat_written_connectives", r_tp["smells"], f"must catch genuine connective in: {sample} ({r_tp})")
+
+        # ACADEMIC_PROSE transitions detector must remain 100% unchanged on sentence-initial 此外+词
+        acad_trans = (
+            "此外部分样本在低信噪比下存在漂移。此外部署脚本在跨节点调度时触发超时。"
+            "此外边界条件尚未在极端分布上验证。此外面对多中心队列时方差明显增大。"
+        )
+        self.assertEqual(len(unarmored_hook._get_stance_patterns()["transitions"].findall(acad_trans)), 4)
+        r_acad_trans = unarmored_hook.analyze_response_smells(acad_trans, mode="ACADEMIC_PROSE")
+        self.assertIn("transition_scaffold", r_acad_trans["smells"], r_acad_trans)
+
+        r_listen_human = unarmored_hook.analyze_response_smells(
+            "我听着都累，早上九点一直开会到晚上九点，午饭都在工位扒拉完的。",
+            mode="PEER_SPAR",
+        )
+        self.assertNotIn("therapy_counselor", r_listen_human["smells"], r_listen_human)
+        r_listen_comma = unarmored_hook.analyze_response_smells(
+            "我听着，总觉得这个接口设计的顺序还是有点反直觉。",
+            mode="PEER_SPAR",
+        )
+        self.assertNotIn("therapy_counselor", r_listen_comma["smells"], r_listen_comma)
+        r_listen_ai_semi = unarmored_hook.analyze_response_smells(
+            "先把这口闷气吐出来，我听着；等睡一觉缓过劲来再看下一步。",
+            mode="EMPATHY_VENT",
+        )
+        self.assertIn("therapy_counselor", r_listen_ai_semi["smells"], r_listen_ai_semi)
+        r_listen_ai_ne = unarmored_hook.analyze_response_smells(
+            "想倒苦水的话尽管说，我听着呢。",
+            mode="EMPATHY_VENT",
+        )
+        self.assertIn("therapy_counselor", r_listen_ai_ne["smells"], r_listen_ai_ne)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-## Register calibration: Unarmored v0.9.7
+## Register calibration: Unarmored v0.9.8
 
 Universal core for both chat and academic prose: verify code, logic, causal chains, math, and edge cases at full depth before writing, never shortening reasoning or skipping defects for brevity. Keep numbers, terms, formulas, citations, and code exact; never fabricate unprovided statistics, references, or test passes; embed real uncertainty or scope bounds inline. Open straight on substance with concrete subjects, plain active verbs, and natural sentence variety while dropping meta-narration openers, staged antithetical contrasts, stacked nominalizations, and hollow consequence tails, then stop cleanly when done.
 

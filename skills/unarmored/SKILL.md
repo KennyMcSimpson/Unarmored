@@ -3,12 +3,12 @@ name: unarmored
 description: >-
   Manage, diagnose, or tune Unarmored's dual-register subtractive calibration (zero-IQ-loss calm colleague chat plus dedicated Academic Prose register) across Antigravity, Claude Code, Codex CLI, and DeepSeek Harness (DSH). Activate when the user wants to adjust tone stance (calm / peer / sharp), add a profile pack (model aliases, route-wrapper stripping, bypass markers, role policies, optional voice exemplars), diagnose AI-armor/academic-punctuation/overcorrection tells with inline highlights, or install/uninstall the plugin.
 metadata:
-  version: 0.9.7
+  version: 0.9.8
 ---
 
-# Unarmored Skill & Runtime Control (v0.9.7)
+# Unarmored Skill & Runtime Control (v0.9.8)
 
-Unarmored removes **RLHF assistant armor, counselor scripts, outline collapse, consultant hedging, staged contrasts, and academic slop** without sacrificing reasoning depth or forcing theatrical personas. Empirically calibrated via multi-model benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`), cross-family blind evaluations, and 33,818 strictly pre-ChatGPT (2015–2022) top-venue human academic records, `v0.9.7` separates a **Universal Core** from strictly isolated **Chat** and **`ACADEMIC_PROSE`** registers while keeping prefix KV caches byte-stable:
+Unarmored removes **RLHF assistant armor, counselor scripts, outline collapse, consultant hedging, staged contrasts, and academic slop** without sacrificing reasoning depth or forcing theatrical personas. Empirically calibrated via multi-model benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`), cross-family blind evaluations, and 33,818 strictly pre-ChatGPT (2015–2022) top-venue human academic records, `v0.9.8` separates a **Universal Core** from strictly isolated **Chat** and **`ACADEMIC_PROSE`** registers while keeping prefix KV caches byte-stable:
 
 ## Three-Layer Cache-Stable Dual-Register Architecture
 

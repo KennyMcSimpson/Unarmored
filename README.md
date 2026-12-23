@@ -4,21 +4,21 @@
 
 <p align="center">
   <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Ubuntu%20%26%20Windows%20%7C%20Py%203.10%2F3.12-22c55e?style=flat" alt="CI" /></a>
-  <img src="https://img.shields.io/badge/Version-v0.9.7-38bdf8?style=flat" alt="Version v0.9.7" />
+  <img src="https://img.shields.io/badge/Version-v0.9.8-38bdf8?style=flat" alt="Version v0.9.8" />
   <img src="https://img.shields.io/badge/Python-3.10%2B%20stdlib--only-0f172a?logo=python&logoColor=38bdf8" alt="Python 3.10+ stdlib-only" />
   <img src="https://img.shields.io/badge/Hosts-Claude%20%7C%20Codex%20%7C%20Antigravity%20%7C%20DSH-1e293b" alt="Supported Hosts" />
   <img src="https://img.shields.io/badge/License-Apache--2.0-334155" alt="Apache-2.0 License" />
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick Start</a> · <a href="#architecture-v09-dual-register-subtractive-loop">Architecture</a> · <a href="#empirical-validation-v097">Validation</a> · <a href="#zero-daemon-manuscript-polishing-cli">Polish CLI</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="eval/README.md">Eval Harness</a>
+  <a href="#quick-start">Quick Start</a> · <a href="#architecture-v09-dual-register-subtractive-loop">Architecture</a> · <a href="#empirical-validation-v098">Validation</a> · <a href="#zero-daemon-manuscript-polishing-cli">Polish CLI</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="eval/README.md">Eval Harness</a>
 </p>
 
 ---
 
 **Zero-IQ-loss 3-layer dual-register calibration (Universal Core + strictly isolated Chat & Pre-2023 Top-Venue Calibrated Academic Prose) + optional zero-daemon academic polishing CLI for Claude Code, OpenAI Codex CLI, Google Antigravity, and DeepSeek Harness (DSH).**
 
-Unarmored does not replace host tool prompts, does not install theatrical cranky-blogger personas, and requires zero trigger words. Grounded in multi-model benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`) and empirically calibrated against **33,818 strictly pre-ChatGPT (2015–2022) top-venue human academic records** (*Nature*/*Science*, NeurIPS/ICML, ICLR/JMLR, CVPR/ICCV/TPAMI, ACL/EMNLP/TACL, NeuroImage/JNE/IEEE TNSRE-TBME/HBM, *Lancet*/*npj*/JAMIA/PLOS/*eLife*, and 8 Chinese CCF-A/EI/SCI journals), `v0.9.7` separates a cache-stable **Universal Core** from strictly isolated **Chat** (holistic anti-explainer everyday dialogue unlock + `EMPATHY_VENT` wire decoupling + chat-only `therapy_counselor` detection) and **`ACADEMIC_PROSE`** registers—enforcing a strict ban on parenthetical supplements in modern academic prose while removing RLHF boilerplate, outline collapse (`###` / `1. 2. 3.` decks), consultant hedging, restrained therapist scripts, promotional participial tails, and AI slop without losing reasoning depth or verbatim technical fidelity. Bilingual English and Chinese sessions are auto-detected per turn.
+Unarmored does not replace host tool prompts, does not install theatrical cranky-blogger personas, and requires zero trigger words. Grounded in multi-model benchmarks (`Qwen3-8B`, `qwen3:14b`, `qwen2.5:14b`, `deepseek-r1:14b`) and empirically calibrated against **33,818 strictly pre-ChatGPT (2015–2022) top-venue human academic records** (*Nature*/*Science*, NeurIPS/ICML, ICLR/JMLR, CVPR/ICCV/TPAMI, ACL/EMNLP/TACL, NeuroImage/JNE/IEEE TNSRE-TBME/HBM, *Lancet*/*npj*/JAMIA/PLOS/*eLife*, and 8 Chinese CCF-A/EI/SCI journals), `v0.9.8` separates a cache-stable **Universal Core** from strictly isolated **Chat** (holistic anti-explainer everyday dialogue unlock + `EMPATHY_VENT` wire decoupling + chat-only `therapy_counselor` detection) and **`ACADEMIC_PROSE`** registers—enforcing a strict ban on parenthetical supplements in modern academic prose while removing RLHF boilerplate, outline collapse (`###` / `1. 2. 3.` decks), consultant hedging, restrained therapist scripts, promotional participial tails, and AI slop without losing reasoning depth or verbatim technical fidelity. Bilingual English and Chinese sessions are auto-detected per turn.
 
 ---
 
@@ -118,7 +118,7 @@ python tools/unarmored_polish.py --rollback paper.tex
 
 ---
 
-## Empirical Validation (`v0.9.7`)
+## Empirical Validation (`v0.9.8`)
 
 ### 1. Pre-ChatGPT Top-Venue Human Academic Calibration (`33,818` Records, `2015–2022`)
 Grounded in **33,818 strictly pre-ChatGPT human records** (~5M words/chars across 10 independent venue panels, plus matched 2017–2021 vs 2024–2025 AI-drift controls) establishing `v0.9.3`'s baseline (EN top-venue `hook >= 2` `44.69% -> 3.61%`, ZH `41.25% -> 1.41%`, matched pre/post AI-drift separation `1.16×/1.66× -> 2.88×/4.77×`), `v0.9.4` retains all voice, lexical, and AST gains while adding a strict zero-tolerance ban on parenthetical supplements (`>=1`) for modern manuscript prose.
@@ -135,7 +135,7 @@ Evaluated on a SHA-256-locked **24-item unseen full-paragraph academic benchmark
 | **EN Section Voice**: `mean_sl` · `passive` · `non-Methods we` | `27.4` · `0.163` · `0.77` | `24.6` · `0.092` · `0.47` | `26.4–25.3` · `0.232–0.270` · `1.59–1.43` | **`25.1–26.3` · `0.178–0.207` · `1.45–1.23`** |
 | **ZH Authentic Journal Voice** (`"this paper"` / 1st-person plural / semicolon) | `87.5%` · `12.5%` · `62.5%` | `75.0%` · `12.5%` · `0.0%` | `87.5–75.0%` · `0.0%` · `37.5–25.0%` | **`87.5%` · `0.0%` · `50.0–37.5%`** |
 
-- **Chat-Register Holistic Anti-Explainer Upgrade & Precision Calibration (`v0.9.7`)**: retains `v0.9.4`'s 100% isolated `ACADEMIC_PROSE` gains and 36-item held-out dual-register isolation (`0/21` chat outline leaks, `1.000` Chat vs Academic separability) while preserving `v0.9.6`'s holistic anti-explainer everyday dialogue unlock, `EMPATHY_VENT` wire-anchor decoupling, and tightened chat-only `therapy_counselor` empathy-context boundaries (sparing ordinary technical/system comprehension while keeping counselor scripts caught at `0.00%` FP on multi-day human chat holdouts).
+- **Chat-Register Holistic Anti-Explainer Upgrade & Precision Calibration (`v0.9.8`)**: retains `v0.9.4`'s 100% isolated `ACADEMIC_PROSE` gains and 36-item held-out dual-register isolation (`0/21` chat outline leaks, `1.000` Chat vs Academic separability) while preserving `v0.9.6`'s holistic anti-explainer everyday dialogue unlock, `EMPATHY_VENT` wire-anchor decoupling, and tightened chat-only `chat_written_connectives` / `therapy_counselor` boundary checks (blocking compound-word substring false positives and refining clause-end counselor mic-pass triggers while keeping multi-day human chat holdouts at `0.00%` FP).
 - **Known limitations (reported openly)**: on Chinese (`n=8` multi-section paragraphs + rebuttal evaluated against `160` abstract-only human references), pure-stylometry CV AUC remains high-variance (`LR 0.838–0.954`, `RF 0.920–0.975`); on EN LR, deliberately stripping parenthetical supplements separates `v0.9.4` slightly from 2015–2022 pre-AI references on the `paren_p100` feature while RF AUC (`0.911–0.913`) achieves the best score of all arms; and plain-prose classifiers still separate technical Q&A replies from short casual human chat bursts (`AUC = 0.828`) due to inherent sentence-length differences.
 
 ---
@@ -168,7 +168,7 @@ User or team overlays (`model_aliases`, `model_strip_patterns`, sticky `bypass` 
 
 ```bash
 python -m unittest discover -s tests -v                  # Full test suite (O(N) ReDoS, blind judge/report, Windows multi-shell)
-python scripts/build_release.py                         # Validates manifests/OpSec & builds deterministic dist/unarmored-v0.9.7.zip
+python scripts/build_release.py                         # Validates manifests/OpSec & builds deterministic dist/unarmored-v0.9.8.zip
 python scripts/build_release.py --export-tree ../export # Exports a clean git-ready public source tree
 ```
 

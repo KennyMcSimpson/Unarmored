@@ -2,6 +2,13 @@
 
 All notable changes to **Unarmored** are documented in this file.
 
+## [0.9.8] - 2026-12-24
+
+### Fixed — Chat-Only Connective Compound-Word & Counselor Mic-Pass Boundary Precision
+- **Compound-word boundary protection in `chat_written_connectives`** (`scripts/unarmored_hook.py`): added a negative lookbehind guard around Chinese formal connective matching so adjacent compounds across word boundaries never accumulate false written-connective hits in casual chat, while preserving full recall on genuine formal connective stacking.
+- **Clause-end precision in `therapy_mic_pass`** (`scripts/unarmored_hook.py`): extended counselor listening-prompt detection to catch soft-particle and semicolon-terminated counselor mic-passes while continuing to spare everyday human clauses describing hearing something tiring or surprising.
+- **Zero-regression isolation**: `ACADEMIC_PROSE` (both prompt and detectors), `SURGICAL_EXEC`, `DEBUG_RECOVERY`, and `v0.9.6`'s holistic anti-explainer everyday dialogue prompts remain 100% unchanged.
+
 ## [0.9.7] - 2026-12-17
 
 ### Fixed — Chat-Only `therapy_counselor` Context Precision & Multi-Day Human Chat Calibration

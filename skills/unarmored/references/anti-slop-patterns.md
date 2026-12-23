@@ -1,4 +1,4 @@
-# Two-Stream Universal & Dual-Register Anti-Slop Engine (v0.9.7)
+# Two-Stream Universal & Dual-Register Anti-Slop Engine (v0.9.8)
 
 ## 1. Orthogonal Stream Splitting & Bilingual Structure Analysis
 Every assistant turn is split in linear `O(N)` time into:

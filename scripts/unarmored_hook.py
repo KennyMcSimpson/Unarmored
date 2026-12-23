@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unarmored unified lifecycle hook engine (v0.9.7) for Antigravity, Claude Code, Codex CLI (and static-rule hosts).
+"""Unarmored unified lifecycle hook engine (v0.9.8) for Antigravity, Claude Code, Codex CLI (and static-rule hosts).
 
 Implements 3-Layer Cache-Stable Dual-Register Subtractive Calibration (Universal Core + Strictly Scoped Chat +
 Pre-2023 Top-Venue Calibrated ACADEMIC_PROSE with strict parenthetical-supplement ban), empirically grounded on
@@ -2101,7 +2101,7 @@ def _get_compiled_patterns() -> dict:
             r"(?:不仅是一次[^，。；\n]{1,22}更是(?:一[次场种个])?|才是真正的[^，。；\n]{1,14}(?:智慧|之道|核心|底气)|方能(?:行稳致远|立于不败|长治久安))"
         ),
         "chat_written_correlative": re.compile(r"不仅[^，。；…「」\n]{2,25}[，,]?\s*而且"),
-        "chat_written_connectives": re.compile(r"(?:然而|此外|换言之|简而言之|具体而言|由此可见|诚然)"),
+        "chat_written_connectives": re.compile(r"(?:然而|(?<!从)此外|换言之|简而言之|具体而言|由此可见|诚然)"),
         "therapy_cbt_strong": re.compile(
             r"(?:从|把)[「『“][^」』”\n]{2,20}[」』”](?:想到|滑向|滑到|跳到|推导到|归咎于)[「『“][^」』”\n]{0,12}(?:我|自己|不行|失败|没用|不够好|个人能力|我的能力|你的能力|价值|崩溃|无能|完蛋|不适合|很差|太差|我错了)[^」』”\n]{0,10}[」』”]"
             r"|[「『“][^」』”\n]{2,18}[」』”]不(?:等于|代表|意味着|说明)[「『“][^」』”\n]{0,10}(?:你|我|自己|不行|失败|没用|不够好|个人能力|我的能力|你的能力|价值|无能|不适合|完蛋|水平差)[^」』”\n]{0,8}[」』”]"
@@ -2115,7 +2115,7 @@ def _get_compiled_patterns() -> dict:
         "therapy_mic_pass": re.compile(
             r"(?:今天|现在)?要是只想吐槽|只想吐槽(?:几句)?也行|那就先吐槽"
             r"|不用急着(?:复盘|想方案|开第|逼自己|收拾情绪)|先不用逼自己|不用逼着自己"
-            r"|我听着[。！!]?$|你愿意的话[，,]?可以(?:说说|讲讲|聊聊)"
+            r"|我听着(?:呢)?(?=[。！!？?；;…~\r\n \t]|$)|你愿意的话[，,]?可以(?:说说|讲讲|聊聊)"
             r"|先(?:喝口水|合上窗口|深呼吸)(?:喘口气|歇会儿)?[，,]?等"
             r"|等(?:你)?(?:缓过来|平静点|心跳慢下来|情绪稳一点|歇过来)[，,]?(?:再|把|想|咱)"
             r"|\b(?:if\s+you\s+just\s+want\s+to\s+vent|whenever\s+you(?:'re|\s+are)\s+ready\s+to\s+(?:talk|unpack|walk\s+through)|i(?:'m|\s+am)\s+here\s+to\s+listen|no\s+need\s+to\s+fix\s+it\s+(?:right\s+now|tonight)|take\s+a\s+deep\s+breath\s+first)\b",
